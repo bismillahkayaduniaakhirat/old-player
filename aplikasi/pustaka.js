@@ -2,13 +2,22 @@
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto');
 const JENIS = { '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.opus': 'audio/ogg' };
 
+const GAMBAR = ['.jpg', '.jpeg', '.png', '.webp'];
+const kode = j => crypto.createHash('sha1').update(j.normalize('NFC')).digest('hex').slice(0, 16);
+// satu folder jadi satu album; "CD 1", "Disc 2", atau "Side A" ikut folder di atasnya
+const folderAlbum = jalur => { const f = path.dirname(jalur); return /^(cd|dis[ck]|side|sisi)[\s_-]*(\d+|[ab])$/i.test(path.basename(f)) ? path.dirname(f) : f; };
+const sama = (a, k) => { const v = new Set(a.map(l => l[k]).filter(Boolean)); return v.size === 1 ? [...v][0] : ''; };
+
 class Pustaka {
   constructor(folder) {
+    this.folderSampul = path.join(folder, 'sampul'); this.album = new Map();
     this.berkas = path.join(folder, 'pustaka.json');
     this.lagu = new Map(); this.atur = {};
     try {
       const d = JSON.parse(fs.readFileSync(this.berkas, 'utf8'));
       (d.lagu || []).forEach(l => this.lagu.set(l.id, l)); this.atur = d.atur || {};
+      if (d.album) d.album.forEach(a => this.album.set(a.id, a)); else this.lagu.forEach(l => this.keAlbum(folderAlbum(l.jalur), [l.id])); // pustaka versi 1.0 belum mengenal album
+      if (!d.album) this.namai([...this.album.keys()]);
     } catch (e) {
       // berkas rusak disisihkan, bukan ditimpa
       if (e.code !== 'ENOENT') { try { fs.renameSync(this.berkas, this.berkas + '.rusak'); } catch (x) {} }
@@ -17,12 +26,51 @@ class Pustaka {
   simpan() {
     clearTimeout(this.tunda); this.tunda = null;
     const sementara = this.berkas + '.baru';
-    fs.writeFileSync(sementara, JSON.stringify({ lagu: [...this.lagu.values()], atur: this.atur }));
+    fs.writeFileSync(sementara, JSON.stringify({ lagu: [...this.lagu.values()], album: [...this.album.values()], atur: this.atur }));
     fs.renameSync(sementara, this.berkas);
   }
   simpanNanti() { if (!this.tunda) this.tunda = setTimeout(() => { try { this.simpan(); } catch (e) { console.error('Gagal menyimpan pustaka', e); } }, 800); }
   // jalur file tidak dikirim ke tampilan
   daftar() { return [...this.lagu.values()].map(({ jalur, ...l }) => l); }
+  daftarAlbum() { return [...this.album.values()].map(({ folder, ...a }) => a); }
+  keAlbum(folder, ids, id = kode(folder)) {
+    let a = this.album.get(id); if (!a) this.album.set(id, a = { id, folder, nama: '', artis: '', tahun: '', lagu: [], versi: 1 });
+    ids.forEach(i => { if (!a.lagu.includes(i)) a.lagu.push(i); }); return id;
+  }
+  // nama dari folder berpola "Artis - Album (1992)", lalu tag album, lalu nama folder apa adanya
+  namai(ids) {
+    ids.forEach(i => {
+      const a = this.album.get(i); if (!a || a.nama) return; const l = a.lagu.map(x => this.lagu.get(x)).filter(Boolean), f = path.basename(a.folder), p = /^(.+?)\s+-\s+(.+?)(?:\s*[([](\d{4})[)\]])?$/.exec(f);
+      a.nama = p ? p[2] : sama(l, 'album') || f; a.artis = p ? p[1] : sama(l, 'artis'); a.tahun = p?.[3] || '';
+    });
+  }
+  ubahAlbum(id, u) {
+    const a = this.album.get(id); if (!a) return;
+    ['nama', 'artis'].forEach(k => { if (typeof u[k] === 'string' && (u[k].trim() || k === 'artis')) a[k] = u[k].trim().slice(0, 120); });
+    if (Array.isArray(u.lagu)) a.lagu = [...new Set(u.lagu)].filter(i => this.lagu.has(i));
+    this.simpan();
+  }
+  // lagu yang tidak ada di album lain ikut keluar dari daftar; file aslinya tidak disentuh
+  hapusAlbum(id) {
+    const a = this.album.get(id); if (!a) return; this.album.delete(id); const dipakai = new Set([...this.album.values()].flatMap(x => x.lagu));
+    a.lagu.forEach(i => { if (!dipakai.has(i)) this.lagu.delete(i); }); if (a.sampul) fs.rmSync(path.join(this.folderSampul, path.basename(a.sampul)), { force: true }); this.simpan();
+  }
+  async pasangSampul(id, jalur) {
+    const a = this.album.get(id), x = path.extname(jalur).toLowerCase(); if (!a || !GAMBAR.includes(x)) return; const lama = a.sampul;
+    a.versi++; const nama = `${id}-${a.versi}${x}`; await fsp.mkdir(this.folderSampul, { recursive: true }); await fsp.copyFile(jalur, path.join(this.folderSampul, nama)); a.sampul = nama;
+    if (lama) await fsp.rm(path.join(this.folderSampul, path.basename(lama)), { force: true }); this.simpan();
+  }
+  // gambar pilihan pengguna, lalu gambar di folder album, lalu gambar di dalam file lagu
+  async sampul(id) {
+    const a = this.album.get(id); if (!a) return null; const baca = async f => { const s = await fsp.stat(f); return s.size < 25e6 ? await fsp.readFile(f) : null; };
+    if (a.sampul) try { return await baca(path.join(this.folderSampul, path.basename(a.sampul))); } catch (e) {}
+    if (a.folder) try {
+      const isi = (await fsp.readdir(a.folder)).filter(f => !f.startsWith('.') && GAMBAR.includes(path.extname(f).toLowerCase())), f = isi.find(f => /^(cover|folder|front|sampul|album)/i.test(f)) || (isi.length === 1 && isi[0]); if (f) return await baca(path.join(a.folder, f));
+    } catch (e) {}
+    const { parseFile } = await import('music-metadata');
+    for (const i of a.lagu.slice(0, 3)) try { const p = (await parseFile(this.lagu.get(i).jalur, { duration: false })).common.picture?.[0]; if (p) return p.data; } catch (e) {}
+    return null;
+  }
   async telusuri(jalur, hasil = [], atas = true) {
     let s; try { s = await fsp.stat(jalur); } catch (e) { return hasil; }
     if (s.isDirectory()) {
@@ -32,9 +80,10 @@ class Pustaka {
     } else if (JENIS[path.extname(jalur).toLowerCase()]) hasil.push(jalur);
     return hasil;
   }
-  async tambah(jalurAwal, kemajuan = () => {}) {
-    const semua = []; for (const j of jalurAwal) await this.telusuri(path.resolve(j), semua);
-    const id = j => crypto.createHash('sha1').update(j.normalize('NFC')).digest('hex').slice(0, 16);
+  // ke: id album tujuan. Tanpa itu, folder jadi album sendiri dan file lepas masuk Mixtape.
+  async tambah(jalurAwal, kemajuan = () => {}, ke = null) {
+    const semua = [], lepas = new Set(), id = kode;
+    for (const j of jalurAwal) { const p = path.resolve(j), awal = semua.length; await this.telusuri(p, semua); if (semua.length === awal + 1 && semua[awal] === p) lepas.add(id(p)); }
     const unik = [...new Map(semua.map(j => [id(j), j]))], baru = unik.filter(([i]) => !this.lagu.has(i));
     const { parseFile } = await import('music-metadata');
     const jadi = new Array(baru.length); let n = 0, k = 0;
@@ -48,10 +97,16 @@ class Pustaka {
       }
     };
     await Promise.all(Array.from({ length: 6 }, kerja));
-    jadi.forEach(l => this.lagu.set(l.id, l)); if (jadi.length) this.simpan();
-    return { ditemukan: unik.map(([i]) => i), baru: jadi.map(l => l.id) };
+    jadi.forEach(l => this.lagu.set(l.id, l)); const kena = new Set(), lama = new Set(this.album.keys());
+    unik.forEach(([i, j]) => {
+      const f = folderAlbum(j);
+      if (ke && this.album.has(ke)) kena.add(this.keAlbum('', [i], ke)); else if (!lepas.has(i) || this.album.has(id(f))) kena.add(this.keAlbum(f, [i]));
+      else { kena.add(this.keAlbum('', [i], 'mixtape')); const m = this.album.get('mixtape'); if (!m.nama) m.nama = 'Mixtape'; }
+    });
+    this.namai([...kena]); if (unik.length) this.simpan();
+    return { ditemukan: unik.map(([i]) => i), baru: jadi.map(l => l.id), kena: [...kena], albumBaru: [...kena].filter(i => !lama.has(i)) };
   }
-  hapus(ids) { ids.forEach(i => this.lagu.delete(i)); this.simpan(); }
+  hapus(ids) { const x = new Set(ids); ids.forEach(i => this.lagu.delete(i)); this.album.forEach(a => { const n = a.lagu.length; a.lagu = a.lagu.filter(i => !x.has(i)); if (n && !a.lagu.length) this.album.delete(a.id); }); this.simpan(); }
 
   // Melayani file audio dengan dukungan Range supaya posisi lagu bisa digeser.
   async layani(id, permintaan) {
@@ -75,4 +130,4 @@ class Pustaka {
     return new Response(badan, { status, headers: kepala });
   }
 }
-module.exports = { Pustaka, JENIS };
+module.exports = { Pustaka, JENIS, GAMBAR };

@@ -8,7 +8,7 @@ document.documentElement.classList.toggle('mac', aplikasi.mac);
 
 const awal = await aplikasi.ambil(), atur = awal.atur || {};
 Bahasa.pakai(awal.bahasa); Bahasa.halaman();
-let pustaka = new Map(awal.lagu.map(l => [l.id, l]));
+let pustaka = new Map(awal.lagu.map(l => [l.id, l])), album = new Map(awal.album.map(a => [a.id, a])), albumKini = atur.album || null, isiAlbum = null;
 const antrean = new Antrean(), daftar = new Daftar($('daftar'), $('ruang'));
 antrean.ulang = atur.ulang || 'tidak';
 { const ids = (atur.antrean || []).filter(i => pustaka.has(i)); if (ids.length) { antrean.ganti(ids, 0); const n = ids.indexOf(atur.lagu); antrean.i = n < 0 ? 0 : n; } antrean.acak = !!atur.acak; }
@@ -23,17 +23,18 @@ const durasi = () => Number.isFinite(Mesin.nyata) && Mesin.nyata > 0 ? Mesin.nya
 
 // ---------- simpan ----------
 let tundaSimpan; const simpan = () => { clearTimeout(tundaSimpan); tundaSimpan = setTimeout(simpanSekarang, 500); };
-function simpanSekarang() { aplikasi.atur({ antrean: antrean.isi.map(x => x.id), lagu: antrean.kini?.id, pos: Mesin.el.currentTime || 0, acak: antrean.acak, ulang: antrean.ulang, media: kini.id, volume, efek, kulit: Object.fromEntries(MEDIA.map(m => [m.id, m.kulit])), panel: !$('app').classList.contains('tutup') }); }
+function simpanSekarang() { aplikasi.atur({ antrean: antrean.isi.map(x => x.id), lagu: antrean.kini?.id, album: albumKini, pos: Mesin.el.currentTime || 0, acak: antrean.acak, ulang: antrean.ulang, media: kini.id, volume, efek, kulit: Object.fromEntries(MEDIA.map(m => [m.id, m.kulit])), panel: !$('app').classList.contains('tutup') }); }
 setInterval(() => { if (main) simpanSekarang(); }, 10000); addEventListener('beforeunload', simpanSekarang);
 let tundaPesan; const pesan = (t, lama = 3500) => { $('pesan').textContent = t; clearTimeout(tundaPesan); if (lama) tundaPesan = setTimeout(() => { $('pesan').textContent = ''; }, lama); };
 
 // ---------- 3D ----------
 const pg = new Panggung($('kanvas'), tenang), rot = pg.rot, label = m => labelLagu(m, laguKini());
-const rak = $('rak');
+const rak = $('rak'), lem = new Lemari(pg);
 MEDIA.forEach(m => { const b = document.createElement('button'), c = document.createElement('canvas'); b.type = 'button'; b.id = 'rak-' + m.id; c.width = 198; c.height = 150; c.setAttribute('aria-hidden', 'true'); b.append(c, T(m.nama)); b.onclick = () => pilih(m); rak.append(b); m.potret = c; });
 function ukur() {
   const a = $('app').getBoundingClientRect(), v = $('lihat').getBoundingClientRect(), k = v.width < 640;
-  pg.ukur(Math.round(a.width), Math.round(a.height), { x: v.left + v.width * (k ? .6 : .55), y: v.top + v.height / 2, w: v.width * (k ? .74 : .88), h: v.height }); bangunkan();
+  pg.ukur(Math.round(a.width), Math.round(a.height), { x: v.left + v.width * (k ? .6 : .55), y: v.top + v.height / 2, w: v.width * (k ? .74 : .88), h: v.height });
+  lem.kotak = { dx: v.left + v.width / 2 - pg.kotak.x, dy: -v.height * .03, w: v.width * .94, h: v.height * .86 }; bangunkan();
 }
 
 // ---------- media ----------
@@ -45,7 +46,7 @@ function tampilMedia() {
   MEDIA.forEach(m => $('rak-' + m.id).setAttribute('aria-pressed', m === kini)); $('rak-' + kini.id).scrollIntoView({ inline: 'center', block: 'nearest', behavior: tenang ? 'auto' : 'smooth' });
 }
 function pilih(m) {
-  if (m === kini) return; const arah = MEDIA.indexOf(m) > MEDIA.indexOf(kini) ? 1 : -1; Mesin.klik(.4); kini = m; label(m); pg.ganti(m, arah); setBongkar(false); Mesin.karakter(m.id); tampilMedia(); bangunkan(); simpan(); kirim();
+  if (m === kini) return; const arah = MEDIA.indexOf(m) > MEDIA.indexOf(kini) ? 1 : -1; Mesin.klik(.4); kini = m; label(m); lem.media(m); lemariUrut(); pg.ganti(m, arah); setBongkar(false); Mesin.karakter(m.id); tampilMedia(); bangunkan(); simpan(); kirim();
 }
 function setBongkar(v, putarBalik) {
   pg.tBongkar = v ? 1 : 0; $('bongkar').setAttribute('aria-pressed', v); $('bongkar').textContent = T(v ? 'Rakit' : 'Bongkar'); if (!putarBalik) return;
@@ -56,7 +57,7 @@ function setBongkar(v, putarBalik) {
 let siap = false;
 function kirim() {
   if (!siap) return; const l = laguKini(), b = antrean.isi[antrean.i + 1] || (antrean.ulang === 'semua' ? antrean.isi[0] : null), n = b && pustaka.get(b.id), r = x => x ? { judul: x.judul, artis: x.artis, album: x.album, durasi: x.durasi } : null;
-  aplikasi.kabar({ lagu: r(l), berikut: r(n), main, pos: posMaya, dur: durasi(), laju: main ? kini.laju[kini.iLaju][1] : 0, media: kini.id, kulit: kini.kulit, volume: bisu ? 0 : volume });
+  const a = milik(l); aplikasi.kabar({ album: a && { id: a.id, nama: a.nama, artis: a.artis, versi: a.versi }, lagu: r(l), berikut: r(n), main, pos: posMaya, dur: durasi(), laju: main ? kini.laju[kini.iLaju][1] : 0, media: kini.id, kulit: kini.kulit, volume: bisu ? 0 : volume });
 }
 setInterval(() => { if (main) kirim(); }, 1000);
 setInterval(() => { if (main) aplikasi.keras(Mesin.kekuatan()); }, 100);
@@ -67,11 +68,44 @@ function tampilLagu() {
   $('total').textContent = menit(durasi()); $('geser').disabled = !l; document.title = l ? `${l.judul} · Putaran Lama` : 'Putaran Lama';
   if (navigator.mediaSession) navigator.mediaSession.metadata = l ? new MediaMetadata({ title: l.judul, artist: l.artis, album: l.album }) : null;
 }
+// ---------- album dan lemari ----------
+// album yang sedang diputar, atau album pertama yang memuat lagu ini
+function milik(l) { if (!l) return null; const a = album.get(albumKini); return a && a.lagu.includes(l.id) ? a : [...album.values()].find(x => x.lagu.includes(l.id)) || null; }
+const isiLagu = a => a.lagu.map(i => pustaka.get(i)).filter(Boolean), urutAlbum = () => [...album.values()].sort((a, b) => (a.artis || a.nama).localeCompare(b.artis || b.nama, 'id', { numeric: true }) || a.nama.localeCompare(b.nama, 'id', { numeric: true }));
+const ketAlbum = a => [a.artis, a.tahun, T('{n} lagu', { n: a.lagu.length })].filter(Boolean).join(', ');
+let coverKini, tundaMain = 0, giliran = 0;
+async function pasangCover() {
+  const a = milik(laguKini()), k = a ? JSON.stringify(a) : ''; if (k === coverKini) return; coverKini = k; await lem.pasang(a, a ? isiLagu(a) : []); const c = a && await Sampul.kotak(a); if (k !== coverKini) return;
+  MEDIA.forEach(m => { m.sampul = c && c.kanvas; }); if (kini.id === 'cd') label(kini); bangunkan();
+}
+const lemariTerbuka = () => $('app').classList.contains('lemari');
+function lemariUrut() { if (lemariTerbuka()) tampilTajuk(); }
+function tampilTajuk() { const a = lem.daftar[lem.sorot]; $('tajuk').hidden = !lemariTerbuka(); $('tajuk').textContent = a ? `${a.nama} · ${ketAlbum(a)}` : lem.daftar.length ? T('{n} album. Klik satu untuk memutarnya.', { n: lem.daftar.length }) : T('Lemari masih kosong. Tambahkan folder musik, satu folder jadi satu album.'); }
+function sorot(i) { if (i === lem.sorot) return; lem.sorot = i; $('lihat').classList.toggle('tunjuk', i >= 0); tampilTajuk(); bangunkan(); }
+function tandaLemari(v) { $('app').classList.toggle('lemari', v); $('buka-lemari').setAttribute('aria-pressed', v); $('lihat').classList.remove('tunjuk'); tampilTajuk(); bangunkan(4); }
+function bukaLemari() { if (lemariTerbuka()) return; setBongkar(false); lem.isiRak(urutAlbum()); tab = 'album'; isiAlbum = null; tampilDaftar(false); tandaLemari(true); Mesin.klik(.3); return lem.simpan('rak'); }
+function tutupLemari() { if (!lemariTerbuka()) return; tandaLemari(false); return lem.ambil(); }
+async function putarAlbum(id, mulai = 0) {
+  const a = album.get(id); if (!a) return; if (!isiLagu(a).length) return pesan(T('Album ini belum ada isinya.')); const g = ++giliran, sama = milik(laguKini())?.id === id && albumKini === id;
+  if (sama && !mulai && lemariTerbuka()) { tutupLemari(); if (!main) tundaMain = setTimeout(() => setMain(true), lem.jeda); return; }
+  if (sama) { antrean.ganti(isiLagu(a).map(l => l.id), mulai); muat(); setMain(true); return; }
+  setMain(false); if (!lemariTerbuka()) { setBongkar(false); bangunkan(6); await lem.simpan('bawah'); if (g !== giliran) return; } // media lama masuk lagi ke wadahnya
+  albumKini = id; antrean.ganti(isiLagu(a).map(l => l.id), mulai); muat(); await pasangCover(); if (g !== giliran) return;
+  if (lemariTerbuka()) tutupLemari(); else lem.ambil(); Mesin.klik(.4); bangunkan(5); tundaMain = setTimeout(() => setMain(true), lem.jeda); // lagu mulai saat medianya sudah di luar
+}
+function terimaAlbum(r) { if (!r) return; pustaka = new Map(r.lagu.map(l => [l.id, l])); album = new Map(r.album.map(a => [a.id, a])); if (!album.has(isiAlbum)) isiAlbum = null; if (lemariTerbuka()) { lem.isiRak(urutAlbum()); tampilTajuk(); } pasangCover(); kirim(); }
+async function ubahAlbum(u) { terimaAlbum(await aplikasi.ubahAlbum(isiAlbum, u)); tampilDaftar(false); }
+async function tampilRincian() {
+  const a = tab === 'album' && album.get(isiAlbum); $('rincian').hidden = !a; $('tambah').hidden = !!a; if (!a) return; if (document.activeElement !== $('nama-album')) $('nama-album').value = a.nama; if (document.activeElement !== $('artis-album')) $('artis-album').value = a.artis;
+  $('hapus-album').textContent = T('Hapus album'); $('hapus-album').dataset.yakin = ''; const c = await Sampul.kotak(a); if (isiAlbum === a.id) $('sampul-kecil').getContext('2d').drawImage(c.kanvas, 0, 0, 176, 176);
+}
+
 function muat(pos = 0) {
   const l = laguKini(); posMaya = pos; tahan = 0; if (l) Mesin.muat(l.id, pos); else { Mesin.kosong(); setMain(false); }
-  pg.f = l && l.durasi ? pos / l.durasi : 0; label(kini); tampilLagu(); tampilDaftar(); bangunkan(3); simpan(); kirim();
+  pg.f = l && l.durasi ? pos / l.durasi : 0; label(kini); tampilLagu(); tampilDaftar(); pasangCover(); bangunkan(3); simpan(); kirim();
 }
 function setMain(v) {
+  clearTimeout(tundaMain);
   if (v && !laguKini()) { if (pustaka.size) { antrean.ganti([...pustaka.keys()], 0); muat(); } else return tambah(false); }
   if (v && Mesin.el.ended) Mesin.el.currentTime = posMaya = 0;
   if (v !== main) Mesin.klik(.4); main = v; $('main').innerHTML = v ? IKON.jeda : IKON.main; $('main').setAttribute('aria-label', T(v ? 'Jeda' : 'Putar')); if (navigator.mediaSession) navigator.mediaSession.playbackState = v ? 'playing' : 'paused';
@@ -83,29 +117,39 @@ function loncat(d) { const t = Math.max(0, Math.min(d, Math.max(0, durasi() - .2
 
 function saring() { const q = $('cari').value.trim().toLocaleLowerCase(); const s = [...pustaka.values()]; return q ? s.filter(l => `${l.judul} ${l.artis} ${l.album}`.toLocaleLowerCase().includes(q)) : s; }
 function tampilDaftar(gulung = true) {
-  const a = tab === 'antrean', id = antrean.kini?.id; $('tab-antrean').setAttribute('aria-selected', a); $('tab-semua').setAttribute('aria-selected', !a); $('cari').hidden = a || !pustaka.size; $('bersih').hidden = !a || !antrean.isi.length;
+  const a = tab === 'antrean', al = tab === 'album', id = antrean.kini?.id; ['antrean', 'album', 'semua'].forEach(t => $('tab-' + t).setAttribute('aria-selected', t === tab)); $('cari').hidden = tab !== 'semua' || !pustaka.size; tampilRincian(); $('bersih').hidden = !a || !antrean.isi.length;
   let n, total;
   if (a) {
     const d = antrean.isi.map((x, i) => ({ lagu: pustaka.get(x.id), kini: i === antrean.i, lewat: i < antrean.i })); n = d.length; total = d.reduce((s, x) => s + (x.lagu.durasi || 0), 0);
-    daftar.isi(d, { putar: i => { antrean.i = i; muat(); setMain(true); }, pindah: (x, y) => { antrean.pindah(x, y); tampilDaftar(false); simpan(); },
+    daftar.isi(d, { putar: i => { giliran++; antrean.i = i; muat(); setMain(true); tutupLemari(); }, pindah: (x, y) => { antrean.pindah(x, y); tampilDaftar(false); simpan(); },
       tombol: [{ label: T('Hapus dari antrean'), ikon: POTONG, jalan: i => { const k = antrean.isi[i], kena = antrean.buang(x => x === k); kena ? muat() : (tampilDaftar(false), simpan()); } }] });
     if (gulung && antrean.i >= 0) daftar.gulung(antrean.i);
+  } else if (al && album.has(isiAlbum)) {
+    const x = album.get(isiAlbum), s = isiLagu(x); n = s.length; total = s.reduce((t, l) => t + (l.durasi || 0), 0);
+    daftar.isi(s.map(l => ({ lagu: l, kini: l.id === id })), { putar: i => putarAlbum(x.id, i), pindah: (p, q) => { const u = s.map(l => l.id); u.splice(q, 0, ...u.splice(p, 1)); if (p === q) return tampilDaftar(false); x.lagu = u; tampilDaftar(false); ubahAlbum({ lagu: u }); },
+      tombol: [{ label: T('Keluarkan dari album'), ikon: POTONG, jalan: async i => { const u = s.map(l => l.id); u.splice(i, 1); await ubahAlbum({ lagu: u }); if (albumKini === x.id && milik(laguKini())?.id === x.id) { antrean.buang(k => k.id === s[i].id && k !== antrean.kini); simpan(); } pesan(T('Dikeluarkan dari album. Lagunya tetap ada di Semua lagu.')); } }] });
+  } else if (al) {
+    const s = urutAlbum(), m = milik(laguKini())?.id; n = s.length; total = 0;
+    daftar.isi(s.map(x => ({ lagu: { judul: x.nama, artis: ketAlbum(x) }, kini: x.id === m })), { putar: i => putarAlbum(s[i].id), pindah: null, tombol: [{ label: T('Buka isi album'), ikon: '<path d="M4 5h16v2.500H4zM4 10.700h16v2.600H4zM4 16.500h10V19H4z"/>', jalan: i => { isiAlbum = s[i].id; $('daftar').scrollTop = 0; tampilDaftar(false); } }] });
   } else {
     const s = saring(); n = s.length; total = s.reduce((t, l) => t + (l.durasi || 0), 0);
-    daftar.isi(s.map(l => ({ lagu: l, kini: l.id === id })), { putar: i => { antrean.ganti(s.map(l => l.id), i); muat(); setMain(true); }, pindah: null, tombol: [
+    daftar.isi(s.map(l => ({ lagu: l, kini: l.id === id })), { putar: i => { giliran++; antrean.ganti(s.map(l => l.id), i); muat(); setMain(true); tutupLemari(); }, pindah: null, tombol: [
       { label: T('Putar setelah lagu ini'), ikon: TAMBAH, jalan: i => { const ada = !!laguKini(); antrean.sisip([s[i].id], true); if (!ada) muat(); else { tampilDaftar(false); simpan(); } pesan(T(ada ? 'Diputar setelah lagu ini' : 'Masuk antrean')); } },
-      { label: T('Hapus dari daftar'), ikon: POTONG, jalan: async i => { const l = s[i]; await aplikasi.hapus([l.id]); const kena = antrean.buang(x => x.id === l.id); pustaka.delete(l.id); kena ? muat() : (tampilDaftar(false), simpan()); pesan(T('Dihapus dari daftar. File aslinya tetap ada.')); } }] });
+      { label: T('Hapus dari daftar'), ikon: POTONG, jalan: async i => { const l = s[i]; await aplikasi.hapus([l.id]); album.forEach(x => { x.lagu = x.lagu.filter(k => k !== l.id); if (!x.lagu.length) album.delete(x.id); }); const kena = antrean.buang(x => x.id === l.id); pustaka.delete(l.id); kena ? muat() : (tampilDaftar(false), simpan()); pesan(T('Dihapus dari daftar. File aslinya tetap ada.')); } }] });
   }
   kirim(); const mnt = Math.max(1, Math.round(total / 60));
-  $('jumlah').textContent = n ? `${T('{n} lagu', { n })}, ${mnt >= 60 ? T('{j} jam {m} menit', { j: Math.floor(mnt / 60), m: mnt % 60 }) : T('{n} menit', { n: mnt })}` : '';
-  $('kosong').hidden = n > 0; if (!n) { const t = !pustaka.size ? ['Rak masih kosong', 'Pilih file atau folder musik di bawah, atau seret langsung ke jendela ini.'] : a ? ['Antrean kosong', 'Buka Semua lagu, lalu klik lagu yang ingin diputar.'] : ['Tidak ketemu', 'Coba kata lain dari judul, artis, atau album.']; $('kosong-judul').textContent = T(t[0]); $('kosong-teks').textContent = T(t[1]); }
+  $('jumlah').textContent = !n ? '' : al && !isiAlbum ? T('{n} album', { n }) : `${T('{n} lagu', { n })}, ${mnt >= 60 ? T('{j} jam {m} menit', { j: Math.floor(mnt / 60), m: mnt % 60 }) : T('{n} menit', { n: mnt })}`;
+  $('kosong').hidden = n > 0; $('kosong').classList.toggle('turun', al && !!isiAlbum); if (!n) { const t = !pustaka.size ? ['Rak masih kosong', 'Pilih file atau folder musik di bawah, atau seret langsung ke jendela ini.'] : al && !isiAlbum ? ['Lemari masih kosong', 'Tambahkan folder musik, satu folder jadi satu album.'] : al ? ['Album ini kosong', 'Klik Tambah lagu untuk mengisinya.'] : a ? ['Antrean kosong', 'Buka Semua lagu, lalu klik lagu yang ingin diputar.'] : ['Tidak ketemu', 'Coba kata lain dari judul, artis, atau album.']; $('kosong-judul').textContent = T(t[0]); $('kosong-teks').textContent = T(t[1]); }
 }
-function terima(r) {
-  if (!r) return; pustaka = new Map(r.lagu.map(l => [l.id, l])); if (!r.ditemukan.length) return pesan(T('Tidak ada file musik di sana.'));
-  const n = r.baru.length, kosong = !antrean.isi.length; pesan(n ? T('{n} lagu ditambahkan', { n }) : T('Lagu itu sudah ada di daftar'));
-  if (kosong) { antrean.ganti(r.ditemukan, 0); tab = 'antrean'; muat(); setMain(true); } else { tab = 'semua'; tampilDaftar(false); }
+async function terima(r, ke) {
+  if (!r) return; const kosong = !antrean.isi.length, terbuka = lemariTerbuka(); terimaAlbum(r); if (!r.ditemukan.length) return pesan(T('Tidak ada file musik di sana.'));
+  const n = r.baru.length, folder = r.albumBaru.filter(i => i !== 'mixtape'); pesan(n ? T('{n} lagu ditambahkan', { n }) : T('Lagu itu sudah ada di daftar'));
+  if (ke) { if (ke === albumKini && milik(laguKini())?.id === ke) { const ada = new Set(antrean.isi.map(x => x.id)); antrean.sisip(r.ditemukan.filter(i => !ada.has(i)), false); simpan(); } return tampilDaftar(false); }
+  // folder baru masuk lemari dulu supaya terlihat; satu album pertama langsung diambil dan diputar
+  if (folder.length) { await bukaLemari(); sorot(lem.daftar.findIndex(a => a.id === folder[0])); lem.tampakkan(lem.sorot); tampilDaftar(false); if (kosong && r.kena.length === 1) { const g = giliran; setTimeout(() => { if (g === giliran && lemariTerbuka()) putarAlbum(folder[0]); }, tenang ? 0 : 900); } }
+  else if (kosong) { antrean.ganti(r.ditemukan, 0); tab = 'antrean'; muat(); setMain(true); } else { if (!terbuka) tab = 'semua'; tampilDaftar(false); }
 }
-async function tambah(folder) { try { terima(await aplikasi.pilih(folder)); } catch (e) { console.error(e); pesan(T('Lagu gagal ditambahkan. Coba lagi.')); } }
+async function tambah(folder, ke) { try { await terima(await aplikasi.pilih(folder, ke), ke); } catch (e) { console.error(e); pesan(T('Lagu gagal ditambahkan. Coba lagi.')); } }
 
 Mesin.el.addEventListener('ended', () => berikutnya(true));
 Mesin.el.addEventListener('playing', () => { gagal = 0; });
@@ -134,36 +178,52 @@ $('efek').onclick = () => { efek = !efek; Mesin.efek = efek; $('efek').setAttrib
 $('laju').onclick = () => { kini.iLaju = (kini.iLaju + 1) % kini.laju.length; tampilLaju(); Mesin.klik(.3); };
 $('bongkar').onclick = () => setBongkar(!pg.tBongkar, true);
 $('balik').onclick = () => { if (rot.bebas) { rot.tx = kini.putar[0]; rot.ty = Math.round((rot.y - kini.putar[1]) / Math.PI) * Math.PI + kini.putar[1]; } rot.ty += Math.PI; rot.bebas = false; Mesin.klik(.3); bangunkan(); };
-$('tab-antrean').onclick = () => { tab = 'antrean'; tampilDaftar(); }; $('tab-semua').onclick = () => { tab = 'semua'; $('daftar').scrollTop = 0; tampilDaftar(false); }; $('cari').oninput = () => { $('daftar').scrollTop = 0; tampilDaftar(false); };
+$('tab-antrean').onclick = () => { tab = 'antrean'; tampilDaftar(); }; $('tab-album').onclick = () => { tab = 'album'; isiAlbum = null; $('daftar').scrollTop = 0; tampilDaftar(false); }; $('tab-semua').onclick = () => { tab = 'semua'; $('daftar').scrollTop = 0; tampilDaftar(false); }; $('cari').oninput = () => { $('daftar').scrollTop = 0; tampilDaftar(false); };
 $('bersih').onclick = () => { setMain(false); antrean.ganti([]); muat(); }; $('tambah-file').onclick = () => tambah(false); $('tambah-folder').onclick = () => tambah(true);
+$('buka-lemari').onclick = () => { if (lemariTerbuka()) { giliran++; tutupLemari(); } else bukaLemari(); };
+$('kembali').onclick = () => { isiAlbum = null; tampilDaftar(false); }; $('putar-album').onclick = () => putarAlbum(isiAlbum); $('isi-album').onclick = () => tambah(false, isiAlbum);
+$('ganti-sampul').onclick = async () => { const r = await aplikasi.pilihSampul(isiAlbum); if (r) { terimaAlbum(r); tampilDaftar(false); } };
+$('nama-album').onchange = e => ubahAlbum({ nama: e.target.value }); $('artis-album').onchange = e => ubahAlbum({ artis: e.target.value }); [$('nama-album'), $('artis-album')].forEach(e => { e.onkeydown = v => { if (v.key === 'Enter') e.blur(); }; });
+$('hapus-album').onclick = async e => {
+  const b = e.currentTarget; if (!b.dataset.yakin) { b.dataset.yakin = 1; b.textContent = T('Yakin hapus?'); setTimeout(() => { b.dataset.yakin = ''; b.textContent = T('Hapus album'); }, 3500); return; }
+  const r = await aplikasi.hapusAlbum(isiAlbum); terimaAlbum(r); const kena = antrean.buang(x => !pustaka.has(x.id)); kena ? (setMain(false), muat()) : tampilDaftar(false); pesan(T('Album dihapus dari lemari. File aslinya tetap ada.'));
+};
 const panel = v => { $('app').classList.toggle('tutup', !v); $('buka-panel').setAttribute('aria-pressed', v); simpan(); }; $('buka-panel').onclick = () => panel($('app').classList.contains('tutup'));
 const cari = () => { panel(true); tab = 'semua'; tampilDaftar(false); $('cari').focus(); $('cari').select(); };
-aplikasi.saatPerintah((n, isi) => ({ main: () => setMain(!main), berikut: () => berikutnya(false), sebelum: sebelumnya, 'tambah-file': () => tambah(false), 'tambah-folder': () => tambah(true), loncat: () => loncat(+isi || 0), volume: () => setVolume(+isi || 0), istirahat: () => { istirahat = !!isi; bangunkan(); }, pilihan: () => tampilAtur(isi), cari, panel: () => $('buka-panel').click(), kemajuan: () => pesan(T('Membaca lagu {a} dari {b}', { a: isi[0], b: isi[1] }), 0), bahasa: () => gantiBahasa(isi) })[n]?.());
+aplikasi.saatPerintah((n, isi) => ({ main: () => setMain(!main), berikut: () => berikutnya(false), sebelum: sebelumnya, 'tambah-file': () => tambah(false), 'tambah-folder': () => tambah(true), loncat: () => loncat(+isi || 0), volume: () => setVolume(+isi || 0), istirahat: () => { istirahat = !!isi; bangunkan(); }, pilihan: () => tampilAtur(isi), cari, lemari: () => $('buka-lemari').click(), panel: () => $('buka-panel').click(), kemajuan: () => pesan(T('Membaca lagu {a} dari {b}', { a: isi[0], b: isi[1] }), 0), bahasa: () => gantiBahasa(isi) })[n]?.());
 if (navigator.mediaSession) Object.entries({ play: () => setMain(true), pause: () => setMain(false), nexttrack: () => berikutnya(false), previoustrack: sebelumnya, seekto: d => loncat(d.seekTime) }).forEach(([k, f]) => navigator.mediaSession.setActionHandler(k, f));
 // setelah diklik dengan mouse, tombol melepas fokus supaya spasi selalu berarti main atau jeda
 addEventListener('click', e => { if (e.detail) e.target.closest('button')?.blur(); }, true);
 addEventListener('keydown', e => {
-  const tag = e.target.tagName, teks = tag === 'INPUT' && e.target.type === 'search'; bangunkan(); if (teks) { if (e.key === 'Escape') { $('cari').value = ''; $('cari').blur(); tampilDaftar(false); } return; }
-  if (e.metaKey || e.ctrlKey || e.altKey) return; const geser = tag === 'INPUT' || tag === 'SELECT';
+  const tag = e.target.tagName, teks = tag === 'INPUT' && ['search', 'text'].includes(e.target.type); bangunkan(); if (teks) { if (e.key === 'Escape') { if (e.target === $('cari')) $('cari').value = ''; e.target.blur(); tampilDaftar(false); } return; }
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (lemariTerbuka() && tag !== 'INPUT' && tag !== 'SELECT') {
+    if (e.key === 'Escape') { giliran++; return tutupLemari(); } const n = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: lem.per, ArrowUp: -lem.per }[e.key], u = lem.daftar.length;
+    if (n && u) { e.preventDefault(); const i = lem.sorot < 0 ? 0 : lem.sorot + n; if (i >= 0 && i < u) { sorot(i); lem.tampakkan(i); } return; } if (e.key === 'Enter' && tag !== 'BUTTON' && lem.sorot >= 0) return putarAlbum(lem.daftar[lem.sorot].id);
+  }
+  const geser = tag === 'INPUT' || tag === 'SELECT';
   if (e.key === ' ' && tag !== 'BUTTON' && tag !== 'SELECT' && e.target.type !== 'checkbox') { e.preventDefault(); setMain(!main); } else if (!geser && e.key === 'ArrowRight') loncat(Mesin.el.currentTime + 5); else if (!geser && e.key === 'ArrowLeft') loncat(Mesin.el.currentTime - 5);
   else if (!geser && e.key === 'ArrowUp') { e.preventDefault(); setVolume(volume + .05); } else if (!geser && e.key === 'ArrowDown') { e.preventDefault(); setVolume(volume - .05); } else if (MEDIA[e.key - 1]) pilih(MEDIA[e.key - 1]);
 });
 let dalam = 0; const adaFile = e => [...e.dataTransfer.types].includes('Files');
 addEventListener('dragenter', e => { if (adaFile(e)) { dalam++; $('jatuh').hidden = false; } }); addEventListener('dragleave', e => { if (adaFile(e) && --dalam <= 0) { dalam = 0; $('jatuh').hidden = true; } }); addEventListener('dragover', e => e.preventDefault());
-addEventListener('drop', async e => { e.preventDefault(); dalam = 0; $('jatuh').hidden = true; const f = [...e.dataTransfer.files]; if (f.length) try { terima(await aplikasi.tambah(f)); } catch (x) { console.error(x); pesan(T('Lagu gagal ditambahkan. Coba lagi.')); } });
+addEventListener('drop', async e => { e.preventDefault(); dalam = 0; $('jatuh').hidden = true; const f = [...e.dataTransfer.files]; if (f.length) try { { const ke = tab === 'album' && isiAlbum || undefined; await terima(await aplikasi.tambah(f, ke), ke); } } catch (x) { console.error(x); pesan(T('Lagu gagal ditambahkan. Coba lagi.')); } });
 
 const lihat = $('lihat'); let jauh = 0, letak = null;
-lihat.onpointerdown = e => { if (e.button) return; lihat.setPointerCapture(e.pointerId); letak = [e.clientX, e.clientY]; jauh = 0; rot.seret = rot.bebas = true; rot.vx = rot.vy = 0; };
-lihat.onpointermove = e => { if (!letak) return; const dx = e.clientX - letak[0], dy = e.clientY - letak[1]; letak = [e.clientX, e.clientY]; jauh += Math.abs(dx) + Math.abs(dy); if (jauh < 6) return; rot.y += dx * .009; rot.x = Math.max(-1.4, Math.min(1.4, rot.x + dy * .007)); rot.vy = dx * .54; rot.vx = dy * .42; bangunkan(); };
+const titik = e => { const r = $('app').getBoundingClientRect(); return lem.cari(e.clientX - r.left, e.clientY - r.top); };
+lihat.onpointerleave = () => { if (lemariTerbuka()) sorot(-1); };
+lihat.onclick = e => { if (!lemariTerbuka() || !lem.buka || lem.sibuk) return; const i = titik(e); if (i >= 0) { sorot(i); putarAlbum(lem.daftar[i].id); } };
+lihat.onpointerdown = e => { if (e.button || lemariTerbuka()) return; lihat.setPointerCapture(e.pointerId); letak = [e.clientX, e.clientY]; jauh = 0; rot.seret = rot.bebas = true; rot.vx = rot.vy = 0; };
+lihat.onpointermove = e => { if (lemariTerbuka()) { if (!lem.sibuk) sorot(titik(e)); return; } if (!letak) return; const dx = e.clientX - letak[0], dy = e.clientY - letak[1]; letak = [e.clientX, e.clientY]; jauh += Math.abs(dx) + Math.abs(dy); if (jauh < 6) return; rot.y += dx * .009; rot.x = Math.max(-1.4, Math.min(1.4, rot.x + dy * .007)); rot.vy = dx * .54; rot.vx = dy * .42; bangunkan(); };
 lihat.onpointerup = lihat.onpointercancel = e => { if (!letak) return; letak = null; rot.seret = false; if (e.type === 'pointerup' && jauh < 6) { rot.bebas = false; setMain(!main); } };
-lihat.addEventListener('wheel', e => { e.preventDefault(); pg.tZoom = Math.max(.6, Math.min(2.6, pg.tZoom * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)))); bangunkan(); }, { passive: false });
+lihat.addEventListener('wheel', e => { e.preventDefault(); if (lemariTerbuka()) { lem.geserGulir(e.deltaY * .03); sorot(titik(e)); bangunkan(); return; } pg.tZoom = Math.max(.6, Math.min(2.6, pg.tZoom * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)))); bangunkan(); }, { passive: false });
 
 // ---------- pengaturan ----------
 const tampilAtur = a => { $('atur-kapsul').checked = a.kapsul; $('atur-standby').value = a.standby; };
 Object.entries(Bahasa.nama).forEach(([k, n]) => $('atur-bahasa').add(new Option(n, k))); $('atur-bahasa').value = atur.bahasa || 'auto';
 function gantiBahasa(k) {
   Bahasa.pakai(k); Bahasa.halaman(); if (!laguKini()) MEDIA.forEach(label); else label(kini);
-  MEDIA.forEach(m => { $('rak-' + m.id).lastChild.textContent = T(m.nama); }); tampilMedia(); tampilLagu(); tampilDaftar(false); tampilUrut(); tampilVolume(); $('main').setAttribute('aria-label', T(main ? 'Jeda' : 'Putar')); $('bongkar').textContent = T(pg.tBongkar ? 'Rakit' : 'Bongkar'); bangunkan();
+  MEDIA.forEach(m => { $('rak-' + m.id).lastChild.textContent = T(m.nama); }); tampilMedia(); tampilLagu(); tampilDaftar(false); lem.susun(); tampilTajuk(); tampilUrut(); tampilVolume(); $('main').setAttribute('aria-label', T(main ? 'Jeda' : 'Putar')); $('bongkar').textContent = T(pg.tBongkar ? 'Rakit' : 'Bongkar'); bangunkan();
 }
 tampilAtur({ kapsul: atur.kapsul ?? true, standby: atur.standby ?? 5 });
 $('buka-atur').onclick = () => { const v = $('atur').hidden; $('atur').hidden = !v; $('buka-atur').setAttribute('aria-expanded', v); };
@@ -185,10 +245,11 @@ let lalu = performance.now(), tk = '';
 setInterval(() => { if (document.hidden || performance.now() - lalu > 400) langkah(.25); }, 250);
 function bingkai(t) {
   requestAnimationFrame(bingkai); const dt = Math.min(.05, Math.max(0, (t - lalu) / 1000)); lalu = t; langkah(dt);
-  if (istirahat || (!laju && !main && t > segar && pg.tahap >= 1 && !pg.minta)) return; // tidak perlu menggambar, hemat baterai
+  if (istirahat || (!laju && !main && t > segar && pg.tahap >= 1 && !pg.minta && !lem.sibuk)) return; // tidak perlu menggambar, hemat baterai
   const d = durasi(), f = d ? posMaya / d : 0;
   if (pg.minta) { const m = pg.terpasang; pg.potret(pg.minta, pg.minta.potret); pg.minta = null; ukur(); pg.pasang(m); }
   pg.gambar(dt, { laju, f, keras: Mesin.kekuatan(), cepat: tahan !== 0, aktif: kini });
+  $('info').classList.toggle('sembunyi', lem.sibuk);
   if (!menggeser) $('geser').value = f * 1000; $('geser').style.setProperty('--p', f * 100 + '%'); const x = menit(posMaya); if (x !== tk) $('kini').textContent = tk = x;
 }
 
@@ -197,6 +258,6 @@ if (atur.panel === false) panel(false);
 Mesin.karakter(kini.id); Mesin.efek = efek; $('efek').setAttribute('aria-pressed', efek); $('main').innerHTML = IKON.main; tampilVolume(); tampilUrut(); tampilMedia();
 pg.warna(kini, true);
 await Promise.all([document.fonts.load('40px "Bowlby One"'), document.fonts.load('600 40px "Familjen Grotesk"')]).catch(() => {});
-MEDIA.forEach(m => { pg.bangun(m); pg.potret(m, m.potret); }); pg.pasang(kini); pg.hadap(kini, tenang ? 0 : -1.6); siap = true; muat(antrean.kini ? atur.pos || 0 : 0); ukur();
+MEDIA.forEach(m => { pg.bangun(m); pg.potret(m, m.potret); }); pg.pasang(kini); lem.media(kini); pg.hadap(kini, tenang ? 0 : -1.6); siap = true; muat(antrean.kini ? atur.pos || 0 : 0); ukur();
 new ResizeObserver(ukur).observe($('lihat')); requestAnimationFrame(bingkai);
 })();

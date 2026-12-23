@@ -53,9 +53,10 @@ class Panggung {
     if (rot.seret) { rot.vx *= .8; rot.vy *= .8; } else if (rot.bebas) { rot.y += rot.vy * dt; rot.x = Math.max(-1.4, Math.min(1.4, rot.x + rot.vx * dt)); const q = Math.exp(-dt * 2.4); rot.vx *= q; rot.vy *= q; } else { rot.x += (rot.tx - rot.x) * luruh(5); rot.y += (rot.ty - rot.y) * luruh(5); }
     this.zoom += (this.tZoom - this.zoom) * luruh(9); this.bongkar += (this.tBongkar - this.bongkar) * luruh(6); const ayun = tenang ? 0 : 1;
     this.tumpu.rotation.set(rot.x + Math.sin(waktu * .9) * .025 * ayun, rot.y + Math.sin(waktu * .6) * .06 * ayun, 0); this.tumpu.scale.setScalar(Math.max(.001, besar));
-    const [w, h] = m.obj.ukuran, K = this.kotak; k.position.z = Math.max(h / (K.h / this.H), w / (K.w / this.H)) * 1.14 * (1 + this.bongkar * .32) / (2 * Math.tan(13 * Math.PI / 180)) / this.zoom + 1.2 * Math.max(w, h) / 10; k.updateProjectionMatrix();
+    const [w, h] = this.lemari?.ukuran(m) || m.obj.ukuran, K = this.kotak; k.position.z = Math.max(h / (K.h / this.H), w / (K.w / this.H)) * 1.14 * (1 + this.bongkar * .32) / (2 * Math.tan(13 * Math.PI / 180)) / this.zoom + 1.2 * Math.max(w, h) / 10; k.updateProjectionMatrix();
     m.bagian.forEach(o => o.position.copy(o.userData.asal).addScaledVector(o.userData.lepas, this.bongkar));
-    m.obj.tiap({ dt, putar: s.laju, f: this.f, main: s.aktif === m ? Math.min(1, Math.abs(s.laju)) : 0, cepat: s.cepat, keras: this.keras, waktu, ry: this.tumpu.rotation.y });
+    this.lemari?.gambar(dt, m);
+    m.obj.tiap({ dt, keluar: this.lemari ? this.lemari.keluar : 1, putar: s.laju, f: this.f, main: s.aktif === m && !this.lemari?.tahanLengan ? Math.min(1, Math.abs(s.laju)) : 0, cepat: s.cepat, keras: this.keras, waktu, ry: this.tumpu.rotation.y });
     const q = tenang ? 1 : luruh(6); U.bg.value.lerp(this.tujuan.bg, q); U.g.value.forEach((c, i) => c.lerp(this.tujuan.g[i], q)); U.keras.value = tenang ? 0 : this.keras; U.waktu.value = waktu;
     r.clear(); r.render(this.latar, this.kamLatar); r.clearDepth(); r.toneMappingExposure = m.cahaya || .68; r.render(this.adegan, k);
   }

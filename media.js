@@ -30,6 +30,7 @@ const di = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); return o; };
 const lepas = (o, x = 0, y = 0, z = 0) => { o.userData.lepas = new THREE.Vector3(x, y, z); o.userData.asal = o.position.clone(); return o; };
 const ikat = (g, ...a) => { g.add(...a); return g; };
 const Grup = () => new THREE.Group();
+const halus = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 
 // Tekstur kanvas. Yang memakai data label digambar ulang saat judul diganti.
 function gambar(w, h, fn, data) {
@@ -223,7 +224,7 @@ const Buat = {
     lepas(vinil, 0, 0, 2.2); lepas(kl, 0, 0, 4.6); lepas(as, 0, 0, .6); lepas(lengan, 0, 0, 5.4);
     g.add(lepas(dek, 0, 0, -1.6), atas);
     let sud = null;
-    return { isi: g, ukuran: [17, 14], kulit: [sh], tex: [tex], tiap(s) {
+    return { cakram: vinil, serta: [kl], isi: g, ukuran: [17, 14], kulit: [sh], tex: [tex], tiap(s) {
       meja.rotation.z -= 33.333 / 60 * TAU * s.putar * s.dt; kl.rotation.z = s.ry * 1.5;
       const target = s.main > .35 || s.cepat ? sudutLengan(P[0] - C[0], P[1] - C[1], L, 5.5 - s.f * 3.1) : -Math.PI / 2 - .02;
       sud = sud === null ? target : sud + (target - sud) * Math.min(1, s.dt * 3.5);
@@ -234,14 +235,15 @@ const Buat = {
   cd(d) {
     const g = Grup(), sh = bahan(d.kulit, .5);
     const tex = gambar(900, 900, (x, w, h, e) => {
+      if (e.sampul) return x.drawImage(e.sampul, 0, 0, w, h); // cover album
       x.fillStyle = '#f4f1f7'; x.fillRect(0, 0, w, h); d.garis.forEach((c, i) => { x.strokeStyle = c; x.lineWidth = 62; x.beginPath(); x.arc(w * .1, h, 760 - i * 66, 0, TAU); x.stroke(); });
       x.fillStyle = '#1d0c30'; tulis(x, e.judul, 56, 120, 470, 96); tulis(x, e.oleh, 58, 180, 460, 44, ISI, '600');
     }, d);
     const wadah = Grup();
     wadah.add(di(tebal(kotakBulat(13.2, 12.4, .15), .5, sh, .04), 0, 0, -.35));
     const buku = stiker(kotakBulat(12, 12, .08), 12, 12, tex, .5); buku.position.set(.45, 0, .3);
-    const tutup = ikat(Grup(), buku, di(tebal(kotakBulat(13.2, 12.4, .15), .16, bening('#ffffff', .14), .04), 0, 0, .42), di(balok(.7, 12.2, .1, bahan('#1a1a1c', .4)), -6.15, 0, .3));
-    wadah.add(tutup);
+    const E = 6.6, engsel = ikat(di(Grup(), -E, 0, .2), di(buku, .45 + E, 0, .1), di(tebal(kotakBulat(13.2, 12.4, .15), .16, bening('#ffffff', .14), .04), E, 0, .22), di(balok(.7, 12.2, .1, bahan('#1a1a1c', .4)), E - 6.15, 0, .1)), tutup = ikat(Grup(), engsel);
+    const balikBuku = di(stiker(kotakBulat(12, 12, .08), 12, 12, null, .7), .45 + E, 0, .09); balikBuku.material.color.set('#efe6d2'); balikBuku.rotation.y = Math.PI; engsel.add(balikBuku); wadah.add(tutup);
     const texB = gambar(900, 850, (x, w, h, e) => { x.fillStyle = '#f4f1f7'; x.fillRect(0, 0, w, h); d.garis.forEach((c, i) => { x.strokeStyle = c; x.lineWidth = 62; x.beginPath(); x.arc(w * .95, h * 1.05, 520 - i * 66, 0, TAU); x.stroke(); });
       x.fillStyle = '#1d0c30'; tulis(x, e.judul, 56, 130, w - 112, 72); tulis(x, e.oleh, 58, 184, w - 112, 42, ISI, '600'); x.fillRect(56, 216, w - 112, 4); x.font = `600 30px ${ISI}`; [T('Cakram audio digital'), e.durasi && T('Durasi {t}', { t: lamanya(e) }), T('Simpan di tempat sejuk dan kering')].filter(Boolean).forEach((t, i) => x.fillText(t, 58, 274 + i * 46)); }, d);
     const blk = stiker(kotakBulat(12.7, 12, .05), 12.7, 12, texB, .35); blk.rotation.y = Math.PI; blk.position.z = -.606; wadah.add(blk);
@@ -261,10 +263,12 @@ const Buat = {
     const tengah = new THREE.Mesh(new THREE.RingGeometry(.75, 1.9, 64), bening('#ffffff', .45)); tengah.position.z = .075; putar.add(tengah);
     cakram.add(putar); const luar = ikat(Grup(), cakram);
     g.add(lepas(wadah, -1, 0, -2.2), luar); lepas(tutup, -.4, 0, -.1); lepas(cakram, .8, 0, 1.8);
-    let k = 0;
+    let k = 0, k0 = .35;
+    // q.keluar: 0 cakram di dalam wadah tertutup, 1 cakram sudah di luar
     return { isi: g, ukuran: [19.5, 13], kulit: [sh], tex: [tex, texC, texB, texS], tiap(q) {
-      const t = q.main > .3 || q.cepat ? 1 : .35; k += (t - k) * Math.min(1, q.dt * 4);
-      wadah.position.x = -3.1 * k; wadah.userData.asal.x = -3.1 * k; luar.position.set(3.6 * k, 0, .75);
+      const t = q.main > .3 || q.cepat ? 1 : .35, e = q.keluar ?? 1, naik = halus(.26, .5, e); if (e < 1) k = halus(.45, .85, e) * k0; else k0 = k += (t - k) * Math.min(1, q.dt * 4);
+      engsel.rotation.y = -1.9 * halus(0, .3, e) * (1 - halus(.72, 1, e));
+      wadah.position.x = -3.1 * k; wadah.userData.asal.x = -3.1 * k; luar.position.set(3.6 * k, 0, -.02 * (1 - naik) + naik * (3.4 - 2.65 * halus(.62, 1, e)));
       putar.rotation.z -= (500 - 300 * q.f) / 60 * TAU / 5 * q.putar * q.dt;
     } };
   },
@@ -327,7 +331,7 @@ const Buat = {
     const jarum = [-6.1, 6.1].map(x => { const k = di(Grup(), x, -5.35, -.05), n = di(balok(.05, 1.25, .03, bahan('#c21')), 0, .55, 0), p = di(Grup(), 0, -.8, .1); p.add(n); const mk = stiker(kotakBulat(3, 1.95, .12), 3, 1.95, vuTex, .5, { emissive: '#ffcf70', emissiveIntensity: .25 }); mk.position.z = .02; k.add(di(tebal(kotakBulat(3.3, 2.25, .2), .2, HITAM(), .05), 0, 0, -.1), mk, p); return k.add(di(new THREE.Mesh(new THREE.PlaneGeometry(3, 1.95), bening('#fff', .12)), 0, 0, .16)), p; });
     const semua = ikat(Grup(), ...gul, ...rol, kepala, ...jalur);
     g.add(lepas(dek, 0, 0, -2.4), pelat, lepas(semua, 0, 0, 2), nama, ...jarum.map(p => p.parent));
-    return { isi: g, ukuran: [18.6, 15.2], kulit: [sh], tex: [tex], tiap(s) {
+    return { cakram: gul[0], serta: jalur, isi: g, ukuran: [18.6, 15.2], kulit: [sh], tex: [tex], tiap(s) {
       const a = jari(1 - s.f, ...R), b = jari(s.f, ...R); gul[0].p.atur(a); gul[1].p.atur(b);
       const v = 9.5 * s.putar * s.dt; gul[0].rotation.z += v / a; gul[1].rotation.z += v / b; rol.forEach((r, i) => r.rotation.z += v / (i % 3 ? 1.2 : 1.6));
       ruas(jalur[0], -X - a, Y, pandu[0][0] - .55, pandu[0][1]); ruas(jalur[4], pandu[3][0] + .55, pandu[3][1], X + b, Y);
@@ -423,7 +427,7 @@ const Buat = {
     atas.add(lepas(meja, 0, 0, 1.6), lepas(kl, 0, 0, 1.6), di(tabung(.12, .5, KROM(), 16), 0, 0, .75), lepas(lengan, 0, 0, 2.6));
     const isi = ikat(Grup(), badan, atas, lepas(corong, 0, 3.4, 0), siku, lepas(engkol, 2, 0, 0)); isi.position.y = -5; isi.position.x = -.4; g.add(isi);
     let sud = null, pegas = 0, tadi = 0;
-    return { isi: g, ukuran: [16.6, 20], kulit: [sh], tex: [tex, tl], tiap(s) {
+    return { cakram: shellak, serta: [kl], isi: g, ukuran: [16.6, 20], kulit: [sh], tex: [tex, tl], tiap(s) {
       meja.rotation.z -= 78 / 60 * TAU * s.putar * s.dt; kl.rotation.z = s.ry * 1.4;
       if (s.main > .1 && tadi <= .1) pegas = 1; tadi = s.main; pegas *= Math.exp(-s.dt * 1.4); engkol.rotation.x += pegas * 9 * s.dt;
       const t = s.main > .35 || s.cepat ? sudutLengan(...P, L, 4 - s.f * 2.1) : -Math.PI / 2 + .1; sud = sud === null ? t : sud + (t - sud) * Math.min(1, s.dt * 3.5); lengan.rotation.z = sud;

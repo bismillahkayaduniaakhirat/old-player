@@ -2,7 +2,7 @@
 Bahasa.pakai(new URLSearchParams(location.search).get('b')); Bahasa.halaman();
 const $ = i => document.getElementById(i), tenang = matchMedia('(prefers-reduced-motion: reduce)').matches, akar = document.documentElement;
 const pg = new Panggung($('kanvas'), tenang), ikon = d => `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`;
-let k = await aplikasi.kabarTerakhir(), diterima = performance.now(), m = null, tulisan = '', laju = 0, keras = 0, baterai = false;
+let k = await aplikasi.kabarTerakhir(), diterima = performance.now(), m = null, cover = '', tulisan = '', laju = 0, keras = 0, baterai = false;
 await Promise.all([document.fonts.load('40px "Bowlby One"'), document.fonts.load('600 40px "Familjen Grotesk"')]).catch(() => {});
 const ukur = () => pg.ukur(innerWidth, innerHeight, { x: innerWidth * .72, y: innerHeight * .5, w: innerWidth * .48, h: innerHeight * .84 });
 function terima(x) {
@@ -10,6 +10,7 @@ function terima(x) {
   if (!b.obj) { pg.bangun(b); b.kulitKini = k.kulit; }
   if (baru || l !== tulisan) { if (l !== tulisan) pg.f = k.dur ? k.pos / k.dur : 0; tulisan = l; labelLagu(b, k.lagu); } if (b.kulitKini !== k.kulit) { pg.kulit(b, k.kulit); b.kulitKini = k.kulit; }
   if (baru) { if (m) pg.ganti(b, MEDIA.indexOf(b) > MEDIA.indexOf(m) ? 1 : -1); else { pg.pasang(b); pg.hadap(b, tenang ? 0 : -1.2); } pg.warna(b, !m); akar.style.setProperty('--bg', b.bg); akar.style.setProperty('--ink', b.ink); m = b; }
+  const s = k.album ? k.album.id + k.album.versi + k.album.nama : ''; if (s !== cover) { cover = s; (k.album ? Sampul.kotak(k.album) : Promise.resolve(null)).then(c => { if (s !== cover) return; MEDIA.forEach(v => { v.sampul = c && c.kanvas; }); if (m.id === 'cd') labelLagu(m, k.lagu); }); }
   $('judul').textContent = k.lagu ? k.lagu.judul : T('Belum ada lagu'); $('artis').textContent = k.lagu ? k.lagu.artis || k.lagu.album || T('Artis tidak diketahui') : ''; $('nanti').textContent = k.berikut ? T('Berikutnya: {judul}', { judul: k.berikut.judul }) : ''; $('garis').hidden = !k.lagu;
   $('main').innerHTML = ikon(k.main ? 'M5 3h5v18H5zM14 3h5v18h-5z' : 'M6 3v18l15-9z'); $('main').setAttribute('aria-label', T(k.main ? 'Jeda' : 'Putar')); if (!k.main) keras = 0;
 }

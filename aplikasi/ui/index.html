@@ -9,7 +9,7 @@
 <body>
 <main id="app">
   <canvas id="kanvas" aria-hidden="true"></canvas>
-  <header><h1>Putaran Lama</h1><div class="alat-atas"><button id="buka-atur" type="button" aria-expanded="false" aria-controls="atur">Atur</button><button id="standby" type="button">Standby</button><button id="buka-panel" type="button" aria-pressed="true">Daftar lagu</button></div></header>
+  <header><h1>Putaran Lama</h1><div class="alat-atas"><button id="buka-atur" type="button" aria-expanded="false" aria-controls="atur">Atur</button><button id="buka-lemari" type="button" aria-pressed="false">Lemari</button><button id="standby" type="button">Standby</button><button id="buka-panel" type="button" aria-pressed="true">Daftar lagu</button></div></header>
   <div id="atur" hidden>
     <label for="atur-kapsul"><input id="atur-kapsul" type="checkbox"><span><b>Kapsul di atas layar</b>Pemutar kecil yang selalu terlihat. Sentuh untuk melebarkan.</span></label>
     <label for="atur-standby" class="pilih"><span><b>Standby otomatis</b>Muncul saat lagu main dan laptop didiamkan.</span><select id="atur-standby"><option value="0">Mati</option><option value="2">2 menit</option><option value="5">5 menit</option><option value="10">10 menit</option><option value="20">20 menit</option></select></label>
@@ -17,10 +17,16 @@
   </div>
   <section id="lihat" tabindex="0" role="img" aria-label="Media 3D. Geser untuk memutar, ketuk untuk memainkan."></section>
   <section id="info"><h2 id="nama"></h2><p id="tahun"></p><div id="warna" role="group" aria-label="Warna"></div></section>
+  <p id="tajuk" role="status" hidden></p>
   <nav id="rak" aria-label="Pilih media"></nav>
   <aside id="panel" aria-label="Daftar lagu">
-    <div class="tab" role="tablist"><button id="tab-antrean" role="tab" type="button">Antrean</button><button id="tab-semua" role="tab" type="button">Semua lagu</button></div>
+    <div class="tab" role="tablist"><button id="tab-antrean" role="tab" type="button">Antrean</button><button id="tab-album" role="tab" type="button">Album</button><button id="tab-semua" role="tab" type="button">Semua lagu</button></div>
     <input id="cari" type="search" placeholder="Cari judul, artis, atau album" aria-label="Cari lagu" hidden>
+    <div id="rincian" hidden>
+      <button id="kembali" type="button">Semua album</button>
+      <div class="kepala-album"><canvas id="sampul-kecil" width="176" height="176" aria-hidden="true"></canvas><div><input id="nama-album" type="text" maxlength="120" aria-label="Nama album" placeholder="Nama album"><input id="artis-album" type="text" maxlength="120" aria-label="Artis" placeholder="Artis"></div></div>
+      <div class="aksi-album"><button id="putar-album" type="button">Putar</button><button id="isi-album" type="button">Tambah lagu</button><button id="ganti-sampul" type="button">Ganti cover</button><button id="hapus-album" type="button">Hapus album</button></div>
+    </div>
     <div id="daftar" role="tabpanel" tabindex="-1"><div id="ruang" role="list"></div></div>
     <div id="kosong" hidden><p id="kosong-judul"></p><p id="kosong-teks"></p></div>
     <div id="kaki"><p id="jumlah"></p><button id="bersih" type="button">Kosongkan</button></div>
@@ -53,6 +59,8 @@
 <script src="antrean.js"></script>
 <script src="daftar.js"></script>
 <script src="panggung.js"></script>
+<script src="sampul.js"></script>
+<script src="lemari.js"></script>
 <script src="tampilan.js"></script>
 </body>
 </html>

@@ -22,6 +22,7 @@ svg{width:20px;height:20px;fill:currentColor;flex:none}
 #lihat{grid-area:lihat;touch-action:none;cursor:grab;outline-offset:-5px}
 #lihat:active{cursor:grabbing}
 #info{grid-area:lihat;align-self:start;justify-self:start;padding:6px 0 0 24px;pointer-events:none}
+#info h2,#tahun{-webkit-text-stroke:6px var(--bg);paint-order:stroke fill}
 #info h2{font:clamp(24px,3vw,38px)/1.05 "Bowlby One",Impact,sans-serif}
 #tahun{font-size:17px;font-weight:600;margin:2px 0 10px}
 #warna{display:flex;gap:8px;pointer-events:auto}
@@ -99,3 +100,22 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;b
 #atur select{font:inherit;font-weight:600;height:36px;border:2px solid;border-radius:8px;background:var(--ink);color:inherit;padding:0 6px}
 @media(max-width:1080px){#atur{right:316px}}
 @media(max-width:960px){header h1{display:none}}
+
+#tajuk{grid-area:lihat;align-self:end;justify-self:center;max-width:calc(100% - 32px);margin-bottom:10px;padding:7px 16px;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none}
+#info{transition:opacity .25s}
+#info.sembunyi{opacity:0;pointer-events:none}
+.lemari #info{display:none}
+.lemari #lihat,.lemari #lihat:active{cursor:default}
+.lemari #lihat.tunjuk{cursor:pointer}
+#rincian{padding:0 16px 12px;display:grid;gap:10px;border-bottom:2px solid var(--ink);flex:none}
+#kembali{justify-self:start;border:0;padding:0;min-height:28px;border-radius:6px;text-decoration:underline;text-underline-offset:3px}
+#kembali:hover{background:none;color:inherit}
+.kepala-album{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:center}
+#sampul-kecil{width:88px;height:88px;border-radius:4px;display:block}
+.kepala-album>div{display:grid;gap:6px}
+.kepala-album input{width:100%;height:38px;border:2px solid;border-radius:8px;background:none;padding:0 10px;user-select:text;-webkit-user-select:text}
+.kepala-album input::placeholder{color:inherit;opacity:.75}
+#nama-album{font-weight:600}
+.aksi-album{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.aksi-album button{padding:0 8px}
+#kosong.turun{top:330px}

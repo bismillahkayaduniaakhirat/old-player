@@ -1,6 +1,6 @@
 const { app, BrowserWindow, ipcMain, dialog, protocol, net, Menu, session } = require('electron');
 const path = require('node:path'), { pathToFileURL } = require('node:url');
-const { Pustaka, JENIS } = require('./pustaka'), { Layar } = require('./layar'), { Bahasa, T } = require('./ui/bahasa');
+const { Pustaka, JENIS, GAMBAR } = require('./pustaka'), { Layar } = require('./layar'), { Bahasa, T } = require('./ui/bahasa');
 
 if (!app.isPackaged && process.env.PUTARAN_DATA) { // untuk pengujian: data terpisah dan tanda yang jelas supaya tidak tertukar dengan aplikasi sungguhan
   app.setPath('userData', process.env.PUTARAN_DATA);
@@ -38,7 +38,7 @@ function menu() {
     ...(MAC ? [{ label: 'Putaran Lama', submenu: [{ role: 'about', label: T('Tentang Putaran Lama') }, { type: 'separator' }, { role: 'hide', label: T('Sembunyikan') }, { role: 'hideOthers', label: T('Sembunyikan yang lain') }, { type: 'separator' }, { role: 'quit', label: T('Keluar') }] }] : []),
     { label: T('Berkas'), submenu: [p('Tambah lagu…', 'tambah-file', 'CmdOrCtrl+O'), p('Tambah folder…', 'tambah-folder', 'CmdOrCtrl+Shift+O'), { type: 'separator' }, { role: 'close', label: T('Tutup jendela') }] },
     { label: T('Edit'), submenu: [{ role: 'undo', label: T('Urungkan') }, { role: 'redo', label: T('Ulangi') }, { type: 'separator' }, { role: 'cut', label: T('Potong') }, { role: 'copy', label: T('Salin') }, { role: 'paste', label: T('Tempel') }, { role: 'selectAll', label: T('Pilih semua') }] },
-    { label: T('Putar'), submenu: [p('Putar atau jeda', 'main'), p('Lagu berikutnya', 'berikut', 'CmdOrCtrl+Right'), p('Lagu sebelumnya', 'sebelum', 'CmdOrCtrl+Left'), { type: 'separator' }, p('Cari lagu', 'cari', 'CmdOrCtrl+F'), p('Tampilkan atau tutup daftar', 'panel', 'CmdOrCtrl+L'), { type: 'separator' }, { label: 'Standby', accelerator: 'CmdOrCtrl+Shift+S', click: () => layar.bukaStandby() }] },
+    { label: T('Putar'), submenu: [p('Putar atau jeda', 'main'), p('Lagu berikutnya', 'berikut', 'CmdOrCtrl+Right'), p('Lagu sebelumnya', 'sebelum', 'CmdOrCtrl+Left'), { type: 'separator' }, p('Cari lagu', 'cari', 'CmdOrCtrl+F'), p('Tampilkan atau tutup daftar', 'panel', 'CmdOrCtrl+L'), p('Buka atau tutup lemari', 'lemari', 'CmdOrCtrl+K'), { type: 'separator' }, { label: 'Standby', accelerator: 'CmdOrCtrl+Shift+S', click: () => layar.bukaStandby() }] },
     { label: T('Jendela'), role: 'windowMenu' },
     ...(app.isPackaged ? [] : [{ label: T('Pengembang'), submenu: [{ role: 'reload' }, { role: 'toggleDevTools' }] }])
   ]));
@@ -62,15 +62,22 @@ else {
       return net.fetch(pathToFileURL(f).href);
     });
     const kemajuan = (a, b) => perintah('kemajuan', [a, b]);
-    const hasil = r => ({ ...r, lagu: pustaka.daftar() });
-    ipcMain.handle('ambil', () => ({ lagu: pustaka.daftar(), atur: pustaka.atur, bahasa: bahasa() }));
-    ipcMain.handle('pilih', async (e, folder) => {
+    const hasil = r => ({ ...r, lagu: pustaka.daftar(), album: pustaka.daftarAlbum() });
+    ipcMain.handle('ambil', () => ({ lagu: pustaka.daftar(), album: pustaka.daftarAlbum(), atur: pustaka.atur, bahasa: bahasa() }));
+    ipcMain.handle('pilih', async (e, folder, ke) => {
       const o = await dialog.showOpenDialog(jendela, folder ? { title: T('Pilih folder musik'), buttonLabel: T('Tambahkan'), properties: ['openDirectory', 'multiSelections'] }
         : { title: T('Pilih lagu'), buttonLabel: T('Tambahkan'), properties: ['openFile', 'multiSelections'], filters: [{ name: T('Musik'), extensions: Object.keys(JENIS).map(x => x.slice(1)) }] });
-      return o.canceled ? null : hasil(await pustaka.tambah(o.filePaths, kemajuan));
+      return o.canceled ? null : hasil(await pustaka.tambah(o.filePaths, kemajuan, ke));
     });
-    ipcMain.handle('tambah', async (e, jalur) => hasil(await pustaka.tambah(jalur.filter(j => typeof j === 'string' && j), kemajuan)));
+    ipcMain.handle('tambah', async (e, jalur, ke) => hasil(await pustaka.tambah(jalur.filter(j => typeof j === 'string' && j), kemajuan, ke)));
     ipcMain.handle('hapus', (e, ids) => { pustaka.hapus(ids); });
+    ipcMain.handle('sampul', (e, id) => pustaka.sampul(id));
+    ipcMain.handle('album-ubah', (e, id, u) => { pustaka.ubahAlbum(id, u || {}); return hasil({}); });
+    ipcMain.handle('album-hapus', (e, id) => { pustaka.hapusAlbum(id); return hasil({}); });
+    ipcMain.handle('album-sampul', async (e, id) => {
+      const o = await dialog.showOpenDialog(jendela, { title: T('Pilih gambar cover'), buttonLabel: T('Pasang'), properties: ['openFile'], filters: [{ name: T('Gambar'), extensions: GAMBAR.map(x => x.slice(1)) }] });
+      if (o.canceled) return null; await pustaka.pasangSampul(id, o.filePaths[0]); return hasil({});
+    });
     ipcMain.on('atur', (e, a) => { pustaka.atur = { ...pustaka.atur, ...a }; pustaka.simpanNanti(); });
     layar = new Layar({ atur: () => pustaka.atur, perintah, bahasa });
     const utama = e => jendela && e.sender === jendela.webContents;
