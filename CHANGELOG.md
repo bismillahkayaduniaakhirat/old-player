@@ -3,7 +3,7 @@
 All notable changes to Putaran Lama. Versions follow [Semantic Versioning](https://semver.org): new features raise the middle number, fixes raise the last one.
 Semua perubahan penting dicatat di sini. Fitur baru menaikkan angka tengah, perbaikan menaikkan angka terakhir.
 
-## [Unreleased]
+## [1.2.0] - 2026-12-24
 
 ### Added / Baru
 
@@ -39,5 +39,6 @@ First release. / Rilis pertama.
 - English and Indonesian.
 - Installers for Mac (Apple Silicon and Intel) and 64-bit Windows.
 
+[1.2.0]: https://github.com/bismillahkayaduniaakhirat/old-player/releases/tag/v1.2.0
 [1.1.0]: https://github.com/bismillahkayaduniaakhirat/old-player/releases/tag/v1.1.0
 [1.0.0]: https://github.com/bismillahkayaduniaakhirat/old-player/releases/tag/v1.0.0

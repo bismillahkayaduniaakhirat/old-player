@@ -2,6 +2,7 @@
 
 A desktop music player for Mac and Windows. Your own music files play on 3D retro media that really spin: gramophone, reel-to-reel, vinyl, cassette, VHS, floppy, CD and MiniDisc.
 
+- **Add from URL:** paste a podcast link, a YouTube video, or a direct audio link. Podcasts spin on the old media; YouTube plays on an old TV with the official player.
 - **Album cabinet:** each music folder becomes an album in a wooden cabinet. The medium comes out of its case when you play it.
 - **Standby:** a full-screen clock, the current song and the spinning medium.
 - **Capsule:** playback controls at the top of the screen, around the notch on Macs that have one.
@@ -36,7 +37,7 @@ npm start
 
 ## Bahasa Indonesia
 
-Pemutar musik untuk Mac dan Windows. File lagumu sendiri diputar di delapan media lawas 3D yang benar-benar berputar, lengkap dengan lemari album, mode standby layar penuh dan kapsul kendali di atas layar.
+Pemutar musik untuk Mac dan Windows. File lagumu sendiri diputar di delapan media lawas 3D yang benar-benar berputar, lengkap dengan lemari album, podcast dan video YouTube dari URL, mode standby layar penuh dan kapsul kendali di atas layar.
 
 Aplikasinya belum memakai sertifikat pengembang berbayar, jadi komputermu akan menampilkan peringatan saat pertama dibuka.
 
