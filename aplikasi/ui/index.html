@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; media-src 'self'; img-src 'self' data: blob:">
+<title>Putaran Lama</title>
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<main id="app">
+  <canvas id="kanvas" aria-hidden="true"></canvas>
+  <header><h1>Putaran Lama</h1><div class="alat-atas"><button id="buka-atur" type="button" aria-expanded="false" aria-controls="atur">Atur</button><button id="standby" type="button">Standby</button><button id="buka-panel" type="button" aria-pressed="true">Daftar lagu</button></div></header>
+  <div id="atur" hidden>
+    <label for="atur-kapsul"><input id="atur-kapsul" type="checkbox"><span><b>Kapsul di atas layar</b>Pemutar kecil yang selalu terlihat. Sentuh untuk melebarkan.</span></label>
+    <label for="atur-standby" class="pilih"><span><b>Standby otomatis</b>Muncul saat lagu main dan laptop didiamkan.</span><select id="atur-standby"><option value="0">Mati</option><option value="2">2 menit</option><option value="5">5 menit</option><option value="10">10 menit</option><option value="20">20 menit</option></select></label>
+    <label for="atur-bahasa" class="pilih"><b>Bahasa</b><select id="atur-bahasa"><option value="auto">Ikuti sistem</option></select></label>
+  </div>
+  <section id="lihat" tabindex="0" role="img" aria-label="Media 3D. Geser untuk memutar, ketuk untuk memainkan."></section>
+  <section id="info"><h2 id="nama"></h2><p id="tahun"></p><div id="warna" role="group" aria-label="Warna"></div></section>
+  <nav id="rak" aria-label="Pilih media"></nav>
+  <aside id="panel" aria-label="Daftar lagu">
+    <div class="tab" role="tablist"><button id="tab-antrean" role="tab" type="button">Antrean</button><button id="tab-semua" role="tab" type="button">Semua lagu</button></div>
+    <input id="cari" type="search" placeholder="Cari judul, artis, atau album" aria-label="Cari lagu" hidden>
+    <div id="daftar" role="tabpanel" tabindex="-1"><div id="ruang" role="list"></div></div>
+    <div id="kosong" hidden><p id="kosong-judul"></p><p id="kosong-teks"></p></div>
+    <div id="kaki"><p id="jumlah"></p><button id="bersih" type="button">Kosongkan</button></div>
+    <div id="tambah"><button id="tambah-file" type="button">Tambah lagu</button><button id="tambah-folder" type="button">Tambah folder</button></div>
+  </aside>
+  <section id="dek" aria-label="Pemutar">
+    <div id="lagu"><p id="judul"></p><p id="artis"></p></div>
+    <div id="tengah">
+      <div class="grup">
+        <button class="ikon polos" id="acak" type="button" aria-pressed="false" aria-label="Acak" title="Acak"><svg viewBox="0 0 24 24"><path d="M17 3l5 4-5 4V8.500h-1.500l-3 3.800-1.900-2.400L14.300 5.500H17zM2 5.500h4.800L17 18.500V13l5 4.500-5 4.500v-3h-2.200L5.500 8.500H2zM2 15.500h3.500l2.600-3.300 1.900 2.400-3.200 3.900H2z"/></svg></button>
+        <button class="ikon" id="mundur" type="button" aria-label="Lagu sebelumnya, tahan untuk mundur cepat" title="Sebelumnya (tahan: mundur cepat)"><svg viewBox="0 0 24 24"><path d="M12 5v14L2 12zM22 5v14l-10-7z"/></svg></button>
+        <button class="ikon" id="main" type="button" aria-label="Putar"></button>
+        <button class="ikon" id="maju" type="button" aria-label="Lagu berikutnya, tahan untuk maju cepat" title="Berikutnya (tahan: maju cepat)"><svg viewBox="0 0 24 24"><path d="M12 5v14l10-7zM2 5v14l10-7z"/></svg></button>
+        <button class="ikon polos" id="ulang" type="button" aria-pressed="false"></button>
+      </div>
+      <div id="posisi"><span id="kini">0:00</span><input id="geser" type="range" min="0" max="1000" value="0" aria-label="Posisi lagu"><span id="total">0:00</span></div>
+    </div>
+    <div id="kanan">
+      <div id="suara"><button class="ikon polos" id="bisu" type="button" aria-pressed="false"></button><input id="volume" type="range" min="0" max="100" aria-label="Volume"></div>
+      <div id="aksi"><button id="efek" type="button" aria-pressed="true" title="Karakter suara media: desis, kresek, dan goyangan pita">Efek</button><button id="laju" type="button"></button><button id="bongkar" type="button" aria-pressed="false">Bongkar</button><button id="balik" type="button">Balik</button></div>
+    </div>
+  </section>
+  <p id="pesan" role="status"></p>
+  <div id="jatuh" hidden><p>Lepaskan untuk menambahkan lagu</p></div>
+</main>
+<script src="three.min.js"></script>
+<script src="bahasa.js"></script>
+<script src="media.js"></script>
+<script src="mesin.js"></script>
+<script src="antrean.js"></script>
+<script src="daftar.js"></script>
+<script src="panggung.js"></script>
+<script src="tampilan.js"></script>
+</body>
+</html>

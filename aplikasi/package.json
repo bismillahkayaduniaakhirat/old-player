@@ -1,0 +1,117 @@
+{
+  "name": "putaran-lama",
+  "productName": "Putaran Lama",
+  "version": "1.0.0",
+  "description": "Pemutar musik dengan kaset, piringan hitam, CD, dan media lawas lain",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "sinkron": "cp ../media.js ../three.min.js ../panggung.js ../ikon.js ../bahasa.js ui/ && node alat/ambil-data.js",
+    "start": "electron .",
+    "rakit:mac": "npm run sinkron && electron-builder --mac --publish never",
+    "rakit:windows": "npm run sinkron && electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "music-metadata": "^13.6.5"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "author": "Putaran Lama",
+  "build": {
+    "appId": "id.putaranlama.app",
+    "productName": "Putaran Lama",
+    "copyright": "Putaran Lama",
+    "directories": {
+      "output": "../hasil"
+    },
+    "files": [
+      "main.js",
+      "layar.js",
+      "preload.js",
+      "pustaka.js",
+      "ui/**/*",
+      "package.json"
+    ],
+    "electronLanguages": [
+      "en",
+      "id"
+    ],
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "onlyLoadAppFromAsar": true,
+      "resetAdHocDarwinSignature": true
+    },
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "ikon/mac.png",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "artifactName": "Putaran-Lama-${version}-Mac.${ext}"
+    },
+    "dmg": {
+      "title": "Putaran Lama",
+      "window": {
+        "width": 540,
+        "height": 360
+      },
+      "contents": [
+        {
+          "x": 140,
+          "y": 170
+        },
+        {
+          "x": 400,
+          "y": 170,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    },
+    "win": {
+      "icon": "ikon/windows.png",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Putaran-Lama-${version}-Windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "installerLanguages": [
+        "en_US",
+        "id_ID"
+      ],
+      "deleteAppDataOnUninstall": false
+    },
+    "afterPack": "alat/rapikan.js",
+    "extraResources": [
+      {
+        "from": "node_modules/electron/dist/LICENSES.chromium.html",
+        "to": "LISENSI-chromium.html"
+      },
+      {
+        "from": "node_modules/electron/dist/LICENSE",
+        "to": "LISENSI-electron.txt"
+      }
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+hasil/
+rilis/
+spotify/
+# salinan dari folder utama, dibuat oleh "npm run sinkron"
+aplikasi/ui/media.js
+aplikasi/ui/media-data.js
+aplikasi/ui/three.min.js
+aplikasi/ui/panggung.js
+aplikasi/ui/ikon.js
+aplikasi/ui/bahasa.js

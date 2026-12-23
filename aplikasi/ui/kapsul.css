@@ -1,0 +1,37 @@
+@font-face{font-family:"Bowlby One";src:url(huruf/bowlby.woff2)}
+@font-face{font-family:"Familjen Grotesk";font-weight:400 700;src:url(huruf/familjen.woff2)}
+:root{--a:#ffc42e;--t:30px;--w:230px;--n:0px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;font:13px/1.35 "Familjen Grotesk","Helvetica Neue",sans-serif;color:#fff;user-select:none;-webkit-user-select:none;cursor:default}
+p{margin:0}
+#kapsul{position:absolute;top:0;left:50%;width:var(--w);height:var(--t);transform:translateX(-50%);background:#000;border-radius:0 0 12px 12px;overflow:hidden;transition:width .28s cubic-bezier(.3,1.3,.5,1),height .28s cubic-bezier(.3,1.15,.5,1),border-radius .28s}
+.lebar #kapsul{width:380px;height:calc(var(--n) + 146px);border-radius:0 0 24px 24px}
+#ringkas{position:absolute;top:0;left:50%;width:var(--w);transform:translateX(-50%);height:var(--t);display:flex;align-items:center;gap:8px;padding:0 12px;transition:opacity .12s}
+#ringkas .gambar{width:30px;flex:none;display:flex}
+#ringkas b{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.takik #ringkas b{visibility:hidden}
+#batang{display:flex;gap:2px;height:14px;align-items:center;flex:none}
+#batang i{width:3px;height:100%;border-radius:2px;background:var(--a);transform:scaleY(.2);transition:transform .11s linear}
+#lebar{position:absolute;left:50%;top:var(--n);transform:translateX(-50%);width:380px;padding:16px 18px 14px;display:grid;grid-template:auto 40px/96px 1fr;gap:10px 16px;opacity:0;visibility:hidden;transition:opacity .12s}
+.lebar #ringkas{opacity:0}.lebar #lebar{opacity:1;visibility:visible;transition:opacity .2s .1s}
+#judul{font:15px/1.3 "Bowlby One",Impact,sans-serif}
+#judul,#artis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#artis{color:#c9c9cf}
+button{font:inherit;color:inherit;font-weight:600;border:0;background:none;padding:0;border-radius:999px;display:inline-flex;align-items:center;justify-content:center}
+button:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+svg{fill:currentColor;display:block}
+#buka{align-self:center;border-radius:6px}#buka svg,#ringkas svg{width:100%;height:auto}
+#tombol{grid-column:1/-1;display:flex;align-items:center;gap:8px}
+#tombol button{width:40px;height:40px}#tombol button svg{width:20px;height:20px}
+#tombol button:hover{background:#2a2a2e}
+#tombol #main{background:var(--a);color:#000}#tombol #main:hover{background:#fff}
+#sebelum{margin-left:104px}
+#tombol #standby{width:auto;padding:0 12px;margin-left:auto;height:32px;border:1.500px solid #6a6a72}
+#jam{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;color:#c9c9cf;font-size:12px}
+input[type=range]{appearance:none;width:100%;height:16px;background:none;margin:2px 0 0;display:block}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(var(--a),var(--a)) 0/var(--p,0%) 100% no-repeat,#44444a}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:12px;height:12px;border-radius:50%;background:#fff;margin-top:-4px}
+.putar{animation:putar 2.200s linear infinite;animation-play-state:paused}
+.main .putar{animation-play-state:running}
+@keyframes putar{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.putar{animation:none}}
