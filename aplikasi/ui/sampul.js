@@ -17,7 +17,7 @@ const Sampul = {
   },
   async buat(a) {
     const c = document.createElement('canvas'); c.width = c.height = 720; const x = c.getContext('2d', { willReadFrequently: true }); let foto = false;
-    try { const d = await aplikasi.sampul(a.id); if (d) { const g = await createImageBitmap(new Blob([d])), s = Math.min(g.width, g.height); x.imageSmoothingQuality = 'high'; x.drawImage(g, (g.width - s) / 2, (g.height - s) / 2, s, s, 0, 0, 720, 720); g.close(); foto = true; } } catch (e) {} // gambar rusak: pakai lukisan
+    try { const d = await aplikasi.sampul(a.id); if (d) { const g = await createImageBitmap(new Blob([d])), s = Math.min(g.width, a.jenis === 'youtube' && Math.abs(g.width / g.height - 4 / 3) < .01 ? g.height * .75 - 2 : g.height); x.imageSmoothingQuality = 'high'; x.drawImage(g, (g.width - s) / 2, (g.height - s) / 2, s, s, 0, 0, 720, 720); g.close(); foto = true; } } catch (e) {} // gambar rusak: pakai lukisan
     if (!foto) { this.lukis(x, 720, 720, a); const w = this.palet(a)[0]; return { kanvas: c, foto, warna: w, tinta: this.tinta(w) }; }
     // warna punggung diambil dari bagian gambar yang paling berwarna
     const k = document.createElement('canvas'); k.width = k.height = 12; const y = k.getContext('2d', { willReadFrequently: true }); y.drawImage(c, 0, 0, 12, 12); const d = y.getImageData(0, 0, 12, 12).data; let pilih = [60, 50, 45], nilai = -1;

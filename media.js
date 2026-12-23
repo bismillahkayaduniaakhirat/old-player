@@ -265,7 +265,7 @@ const Buat = {
     g.add(lepas(wadah, -1, 0, -2.2), luar); lepas(tutup, -.4, 0, -.1); lepas(cakram, .8, 0, 1.8);
     let k = 0, k0 = .35;
     // q.keluar: 0 cakram di dalam wadah tertutup, 1 cakram sudah di luar
-    return { isi: g, ukuran: [19.5, 13], kulit: [sh], tex: [tex, texC, texB, texS], tiap(q) {
+    return { wadah, luar, isi: g, ukuran: [19.5, 13], kulit: [sh], tex: [tex, texC, texB, texS], tiap(q) {
       const t = q.main > .3 || q.cepat ? 1 : .35, e = q.keluar ?? 1, naik = halus(.26, .5, e); if (e < 1) k = halus(.45, .85, e) * k0; else k0 = k += (t - k) * Math.min(1, q.dt * 4);
       engsel.rotation.y = -1.9 * halus(0, .3, e) * (1 - halus(.72, 1, e));
       wadah.position.x = -3.1 * k; wadah.userData.asal.x = -3.1 * k; luar.position.set(3.6 * k, 0, -.02 * (1 - naik) + naik * (3.4 - 2.65 * halus(.62, 1, e)));

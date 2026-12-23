@@ -9,7 +9,7 @@ Semua perubahan penting dicatat di sini. Fitur baru menaikkan angka tengah, perb
 
 - **Add from URL** (Cmd or Ctrl + U): paste a podcast link (RSS, Apple Podcasts, or a podcast page), a YouTube video, or a direct audio link. The title and cover are saved, and it goes into the cabinet. / **Tambah dari URL:** tempel tautan podcast, video YouTube, atau audio; judul dan covernya tersimpan di lemari.
 - **Podcasts** play on the old media like your own songs, continue where you stopped, and can check for new episodes. / **Podcast** diputar di media lama dan dilanjutkan dari menit terakhir.
-- **YouTube** plays in an old TV with the official player. The video pauses when it is out of sight: cabinet open, window hidden, or standby. / **YouTube** diputar di TV tabung dengan pemutar resmi, dan berhenti kalau videonya tidak terlihat.
+- **YouTube** plays with the official player. VHS, CD, floppy and MiniDisc slide into the slot of an old TV; gramophone, reel, vinyl and cassette keep spinning beside a small TV. The video pauses when it is out of sight. / **YouTube** diputar dengan pemutar resmi. VHS, CD, disket, dan MiniDisc masuk ke celah TV; gramofon, pita reel, piringan hitam, dan kaset pita tetap berputar di samping TV kecil. Video berhenti kalau tidak terlihat.
 - [Privacy page](PRIVACY.md). / Halaman privasi.
 
 ## [1.1.0] - 2026-12-24

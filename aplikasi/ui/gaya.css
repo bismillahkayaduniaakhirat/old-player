@@ -88,7 +88,7 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;b
 #pesan:empty{opacity:0}
 #jatuh{position:absolute;inset:0;z-index:9;background:color-mix(in srgb,var(--ink) 86%,transparent);color:var(--bg);display:grid;place-items:center;font:30px/1.1 "Bowlby One",Impact,sans-serif;pointer-events:none}
 @media(max-width:1080px){#app{grid-template-columns:minmax(0,1fr) 300px}#kosong{width:300px}#dek{grid-template-columns:minmax(0,.8fr) minmax(280px,1fr) auto;gap:14px}}
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .alat-atas{display:flex;gap:6px}
 #atur{position:absolute;top:54px;right:356px;z-index:5;width:310px;background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 16px;font-size:13px}
 #app.tutup #atur{right:16px}
@@ -120,6 +120,8 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;b
 .aksi-album button{padding:0 8px}
 #kosong.turun{top:330px}
 
+#lapis{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:none}
+.menyisip #lapis{display:block}
 #tv{grid-area:lihat;z-index:1;container-type:size;display:grid;grid-template-rows:auto auto;place-content:center;justify-items:center;gap:8px;padding:4px 16px 10px}
 .kabinet{--l:min(100cqw - 44px,(100cqh - 128px)*16/9);background:#7b4322;border:3px solid var(--ink);border-radius:20px;padding:14px 16px 10px;box-shadow:inset 0 5px 0 #a0622f}
 .layar-tv{background:#1a1512;border:3px solid var(--ink);border-radius:14px;padding:12px}
@@ -128,9 +130,24 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;b
 .bawah-tv{display:flex;align-items:center;gap:12px;height:36px;padding:10px 6px 0}
 .kisi{flex:1;height:100%;background:repeating-linear-gradient(#2a1408 0 3px,transparent 3px 7px)}
 .kenop{width:26px;height:26px;border-radius:50%;background:linear-gradient(#2a1408,#2a1408) center/3px 13px no-repeat #e8b23a;border:3px solid #2a1408}
+.celah{flex:0 0 var(--celah,34%);height:14px;border-radius:4px;background:#0d0705;border:2px solid #2a1408;box-shadow:0 2px 0 #a0622f}
+#tv[data-media=vhs]{--celah:40%}#tv[data-media=disket]{--celah:22%}#tv[data-media=minidisc]{--celah:20%}
+#app:not(.nyala) #layar{visibility:hidden}
 .kenop:last-child{rotate:50deg}
 #tonton,#url a{color:inherit;font-weight:600;text-underline-offset:3px;border-radius:4px}
-.tv #rak,.tv #info,.tv #efek,.tv #laju,.tv #bongkar,.tv #balik{display:none!important}
+.besar #info{display:none}
+.besar #aksi{visibility:hidden}
+.kecil #efek,.kecil #laju{display:none}
+.tv .kabinet{animation:tv-masuk .4s ease-out}
+@keyframes tv-masuk{from{transform:translateY(70px);opacity:0}}
+.kecil #tv{container-type:normal;align-self:end;justify-self:end;padding:0;margin:0 14px 10px;gap:4px}
+.kecil .kabinet{--l:max(380px,30vw);padding:8px 10px 6px;border-radius:16px}
+.kecil .layar-tv{padding:6px;border-radius:10px}
+.kecil #layar{width:calc(var(--l) - 24px)}
+.kecil .bawah-tv{height:24px;padding:6px 4px 0}
+.kecil .celah,.kecil .celah+.kisi{display:none}
+.kecil .kenop{width:18px;height:18px;border-width:2px;background-size:2px 9px}
+.kecil #tonton{font-size:13px;background:var(--bg);padding:0 8px}
 .tv #pesan{bottom:auto;top:9px}
 .tv #atur{right:15px}
 #tambah-url{grid-column:1/-1}

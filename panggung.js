@@ -43,6 +43,21 @@ class Panggung {
   pasang(m) { this.tumpu.clear(); this.tumpu.add(m.obj.isi); this.terpasang = m; }
   hadap(m, p = 0) { const r = this.rot; r.tx = m.putar[0]; r.ty = m.putar[1]; r.bebas = false; r.vx = r.vy = 0; this.tZoom = 1; r.x = r.tx; r.y = r.ty + p; }
   ganti(m, arah) { this.arah = arah; this.berikut = m; this.tahap = this.tenang ? .5 : 0; }
+  // ---------- media masuk ke celah TV ----------
+  // sisip: {t, kanvas, slot(), usai()}. Medianya digambar di kanvas tersendiri di depan TV, dan bagian yang sudah lewat celah dipotong.
+  gambarSisip(dt, m) {
+    const s = this.sisip, { tumpu: t, render: r, W, H } = this, O = m.obj, benda = O.luar || O.isi, halus = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, px = 2 * this.kamera.position.z * Math.tan(13 * Math.PI / 180) / H;
+    if (!s.ukuran) { const a = t.rotation.clone(); t.rotation.set(0, 0, 0); t.position.set(0, 0, 0); t.scale.setScalar(1); t.updateMatrixWorld(true); s.ukuran = new THREE.Box3().setFromObject(benda).getSize(new THREE.Vector3()); s.awal = a; }
+    s.t += Math.min(dt, .04); const c = s.slot(), b = halus(.25, 1.05, s.t), g = halus(1.2, 2, s.t), miring = 1.28, u = s.ukuran, sk = c.w * px * .9 / u.x, tinggi = (u.y * Math.cos(miring) + u.z * Math.sin(miring)) * sk / px, y = c.y + (tinggi / 2 + 12) * (1 - g) - (tinggi / 2 + 14) * g;
+    if (this.lemari) { const l = this.lemari; l.akar.visible = l.terbang.visible = l.lepasan.visible = false; } t.visible = true;
+    if (O.wadah) { O.wadah.scale.setScalar(Math.max(.001, 1 - halus(0, .4, s.t))); O.isi.position.x = -O.luar.position.x * b; }
+    t.rotation.set(s.awal.x + (-miring - s.awal.x) * b, s.awal.y * (1 - b), 0); t.scale.setScalar(1 + (sk - 1) * b); t.position.set(c.x * px * b, -y * px * b, 0);
+    const k = s.kanvas, d = this.U.dpr.value, x = k.getContext('2d'); if (k.width !== r.domElement.width || k.height !== r.domElement.height) { k.width = r.domElement.width; k.height = r.domElement.height; }
+    r.setClearColor(0, 0); r.clear(); r.toneMappingExposure = (m.cahaya || .68) * (O.luar ? 1 - .6 * Math.sin(b * Math.PI) : 1); r.render(this.adegan, this.kamera); // 'copy' mengganti seluruh isi kanvas; clearRect lalu drawImage meninggalkan jejak gambar sebelumnya di Chromium
+    x.globalCompositeOperation = 'copy'; x.drawImage(r.domElement, 0, 0); x.globalCompositeOperation = 'source-over'; if (s.t > 1.15) x.clearRect(0, 0, k.width, (this.kotak.y + c.y) * d);
+    if (s.t >= 2.05) { const u2 = s.usai; this.batalSisip(); u2(); }
+  }
+  batalSisip() { const s = this.sisip; if (!s) return; this.sisip = null; const m = this.terpasang; s.kanvas.getContext('2d').clearRect(0, 0, s.kanvas.width, s.kanvas.height); if (m.obj.wadah) m.obj.wadah.scale.setScalar(1); m.obj.isi.position.x = 0; this.tumpu.position.set(0, 0, 0); }
   // s: {laju, f, keras, cepat, aktif}
   gambar(dt, s) {
     const { rot, U, kamera: k, render: r, tenang } = this; this.waktu += dt; const waktu = this.waktu, luruh = v => 1 - Math.exp(-dt * v);
@@ -58,6 +73,7 @@ class Panggung {
     this.lemari?.gambar(dt, m);
     m.obj.tiap({ dt, keluar: this.lemari ? this.lemari.keluar : 1, putar: s.laju, f: this.f, main: s.aktif === m && !this.lemari?.tahanLengan ? Math.min(1, Math.abs(s.laju)) : 0, cepat: s.cepat, keras: this.keras, waktu, ry: this.tumpu.rotation.y });
     const q = tenang ? 1 : luruh(6); U.bg.value.lerp(this.tujuan.bg, q); U.g.value.forEach((c, i) => c.lerp(this.tujuan.g[i], q)); U.keras.value = tenang ? 0 : this.keras; U.waktu.value = waktu;
+    if (this.sisip) this.gambarSisip(dt, m); if (this.sisip || this.hanyaLatar) { r.clear(); r.render(this.latar, this.kamLatar); return; }
     r.clear(); r.render(this.latar, this.kamLatar); r.clearDepth(); r.toneMappingExposure = m.cahaya || .68; r.render(this.adegan, k);
   }
 }

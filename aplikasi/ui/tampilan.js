@@ -37,7 +37,9 @@ const rak = $('rak'), lem = new Lemari(pg);
 MEDIA.forEach(m => { const b = document.createElement('button'), c = document.createElement('canvas'); b.type = 'button'; b.id = 'rak-' + m.id; c.width = 198; c.height = 150; c.setAttribute('aria-hidden', 'true'); b.append(c, T(m.nama)); b.onclick = () => pilih(m); rak.append(b); m.potret = c; });
 function ukur() {
   const a = $('app').getBoundingClientRect(), v = $('lihat').getBoundingClientRect(), k = v.width < 640;
-  pg.ukur(Math.round(a.width), Math.round(a.height), { x: v.left + v.width * (k ? .6 : .55), y: v.top + v.height / 2, w: v.width * (k ? .74 : .88), h: v.height });
+  // TV kecil di pojok kanan bawah: medianya bergeser ke kiri supaya tetap kelihatan utuh
+  const sisa = tataKecil() ? Math.max(v.width * .58, v.width - Math.max(380, innerWidth * .3) - 50) : 0;
+  pg.ukur(Math.round(a.width), Math.round(a.height), sisa ? { x: v.left + sisa * .52, y: v.top + v.height * .54, w: sisa * .96, h: v.height * .86 } : { x: v.left + v.width * (k ? .6 : .55), y: v.top + v.height / 2, w: v.width * (k ? .74 : .88), h: v.height });
   lem.kotak = { dx: v.left + v.width / 2 - pg.kotak.x, dy: -v.height * .03, w: v.width * .94, h: v.height * .86 }; bangunkan();
 }
 
@@ -50,7 +52,7 @@ function tampilMedia() {
   MEDIA.forEach(m => $('rak-' + m.id).setAttribute('aria-pressed', m === kini)); $('rak-' + kini.id).scrollIntoView({ inline: 'center', block: 'nearest', behavior: tenang ? 'auto' : 'smooth' });
 }
 function pilih(m) {
-  if (m === kini || tvTampil()) return; const arah = MEDIA.indexOf(m) > MEDIA.indexOf(kini) ? 1 : -1; Mesin.klik(.4); kini = m; label(m); lem.media(m); lemariUrut(); pg.ganti(m, arah); setBongkar(false); Mesin.karakter(m.id); tampilMedia(); bangunkan(); simpan(); kirim();
+  if (m === kini) return; const arah = MEDIA.indexOf(m) > MEDIA.indexOf(kini) ? 1 : -1; Mesin.klik(.4); kini = m; label(m); lem.media(m); lemariUrut(); pg.ganti(m, arah); setBongkar(false); Mesin.karakter(m.id); tampilMedia(); if (video()) gantiMediaTv(); bangunkan(); simpan(); kirim();
 }
 function setBongkar(v, putarBalik) {
   pg.tBongkar = v ? 1 : 0; $('bongkar').setAttribute('aria-pressed', v); $('bongkar').textContent = T(v ? 'Rakit' : 'Bongkar'); if (!putarBalik) return;
@@ -73,12 +75,27 @@ function tampilLagu() {
   if (navigator.mediaSession) navigator.mediaSession.metadata = l ? new MediaMetadata({ title: l.judul, artist: l.artis, album: l.album }) : null;
 }
 // ---------- TV untuk YouTube ----------
-const tvTampil = () => $('app').classList.contains('tv');
-function tampilTv() {
-  const v = video() && !lemariTerbuka() && !tundaTv; $('tv').hidden = !v; $('app').classList.toggle('tv', v); if (v) $('tonton').href = 'https://www.youtube.com/watch?v=' + laguKini().yt; if (v && !$('atur').hidden && $('app').classList.contains('tutup')) $('buka-atur').click(); bangunkan(4);
+// media yang lahir sebelum zaman video tidak masuk ke TV: medianya yang besar dan berputar, videonya di TV kecil
+const TANPA_TV = new Set(['gramofon', 'reel', 'piringan', 'kaset']);
+let masuk = null, tataLama = ''; // masuk: media yang sudah berada di dalam TV
+const tvTampil = () => $('app').classList.contains('tv'), tataKecil = () => video() && TANPA_TV.has(kini.id), tvBesar = () => tvTampil() && !tataKecil(), perluSisip = () => tvBesar() && masuk !== kini.id;
+const jedaMain = () => lem.jeda + (video() && !tataKecil() && !tenang ? 550 : 0);
+const nyalakan = () => $('app').classList.toggle('nyala', tataKecil() || masuk === kini.id);
+function masukkan() {
+  if (tenang) { masuk = kini.id; nyalakan(); if (main) Tv.main(true); return; }
+  if (pg.berikut) { pg.pasang(pg.berikut); pg.hadap(pg.berikut); pg.berikut = null; } pg.tahap = 1; pg.bongkar = 0; nyalakan(); $('app').classList.add('menyisip'); bangunkan(4);
+  pg.sisip = { t: 0, kanvas: $('lapis'), slot: () => { const r = $('celah').getBoundingClientRect(), a = $('app').getBoundingClientRect(); return { x: r.left + r.width / 2 - a.left - pg.kotak.x, y: r.top + r.height / 2 - a.top - pg.kotak.y, w: r.width }; },
+    usai: () => { $('app').classList.remove('menyisip'); masuk = kini.id; nyalakan(); Mesin.klik(.5); if (main && video()) Tv.main(true); } };
+}
+function batalSisip() { masuk = null; pg.batalSisip(); $('app').classList.remove('menyisip'); }
+function gantiMediaTv() { if (!tvTampil()) return tampilTv(); batalSisip(); if (!tataKecil() && main) Tv.main(false); tampilTv(main); if (main && perluSisip()) masukkan(); }
+function tampilTv(akanMain) {
+  const v = video() && !lemariTerbuka() && !tundaTv; $('tv').hidden = !v; $('app').classList.toggle('tv', v); $('app').classList.toggle('kecil', v && tataKecil()); $('app').classList.toggle('besar', v && !tataKecil()); $('tv').dataset.media = kini.id;
+  if (!v || tataKecil()) batalSisip(); else if (!akanMain && !main && !masuk && !pg.sisip) masuk = kini.id; nyalakan(); const tata = tataKecil() ? 'kecil' : ''; if (tata !== tataLama) { tataLama = tata; ukur(); }
+  if (v) $('tonton').href = 'https://www.youtube.com/watch?v=' + laguKini().yt; if (v && !$('atur').hidden && $('app').classList.contains('tutup')) $('buka-atur').click(); bangunkan(4);
 }
 const GALAT_YT = { 100: 'Video ini sudah tidak ada atau dibuat privat.', 101: 'Pemilik video tidak mengizinkan diputar di luar YouTube.', 150: 'Pemilik video tidak mengizinkan diputar di luar YouTube.', jaringan: 'Tidak tersambung ke YouTube. Cek internetmu.' };
-Tv.saat = { main: v => { if (!video()) return; if (v && (tersembunyi || !tvTampil())) return Tv.main(false); if (v !== main) setMain(v, true); }, selesai: () => { if (video()) berikutnya(true); }, galat: v => { if (!video()) return; pesan(T(GALAT_YT[v] || 'Video ini tidak bisa diputar di sini. Coba tonton di YouTube.'), 7000); setMain(false); },
+Tv.saat = { main: v => { if (!video() || !v && pg.sisip) return; if (v && (pg.sisip || istirahat || tersembunyi || !tvTampil())) return Tv.main(false); if (v !== main) setMain(v, true); }, selesai: () => { if (video()) berikutnya(true); }, galat: v => { if (!video()) return; pesan(T(GALAT_YT[v] || 'Video ini tidak bisa diputar di sini. Coba tonton di YouTube.'), 7000); setMain(false); },
   durasi: d => { const l = laguKini(); if (!l) return; l.durasi = d; $('total').textContent = menit(d); kirim(); } };
 // ---------- album dan lemari ----------
 // album yang sedang diputar, atau album pertama yang memuat lagu ini
@@ -99,11 +116,11 @@ function bukaLemari() { if (lemariTerbuka()) return; if (video()) setMain(false)
 function tutupLemari() { if (!lemariTerbuka()) return; tandaLemari(false); return lem.ambil(); }
 async function putarAlbum(id, mulai = 0) {
   const a = album.get(id); if (!a) return; if (!isiLagu(a).length) return pesan(T('Album ini belum ada isinya.')); const g = ++giliran, sama = milik(laguKini())?.id === id && albumKini === id;
-  if (sama && !mulai && lemariTerbuka()) { tutupLemari(); if (!main) { tundaTv = video(); tampilTv(); tundaMain = setTimeout(() => setMain(true), lem.jeda); } return; }
+  if (sama && !mulai && lemariTerbuka()) { tutupLemari(); if (!main) { tundaTv = video(); tampilTv(); tundaMain = setTimeout(() => setMain(true), jedaMain()); } return; }
   if (sama) { antrean.ganti(isiLagu(a).map(l => l.id), mulai); muat(); setMain(true); return; }
   setMain(false); tundaTv = true; tampilTv(); if (!lemariTerbuka()) { setBongkar(false); bangunkan(6); await lem.simpan('bawah'); if (g !== giliran) return; } // media lama masuk lagi ke wadahnya
   albumKini = id; antrean.ganti(isiLagu(a).map(l => l.id), mulai); muat(); await pasangCover(); if (g !== giliran) return;
-  if (lemariTerbuka()) tutupLemari(); else lem.ambil(); Mesin.klik(.4); bangunkan(5); tundaMain = setTimeout(() => setMain(true), lem.jeda); // lagu mulai saat medianya sudah di luar
+  if (lemariTerbuka()) tutupLemari(); else lem.ambil(); Mesin.klik(.4); bangunkan(5); tundaMain = setTimeout(() => setMain(true), jedaMain()); // lagu mulai saat medianya sudah di luar
 }
 function terimaAlbum(r) { if (!r) return; const dulu = new Map([...pustaka].map(([i, l]) => [i, l.durasi])); r.lagu.forEach(l => { l.durasi = l.durasi || dulu.get(l.id) || 0; }); pustaka = new Map(r.lagu.map(l => [l.id, l])); album = new Map(r.album.map(a => [a.id, a])); if (!album.has(isiAlbum)) isiAlbum = null; if (lemariTerbuka()) { lem.isiRak(urutAlbum()); tampilTajuk(); } pasangCover(); kirim(); }
 async function ubahAlbum(u) { terimaAlbum(await aplikasi.ubahAlbum(isiAlbum, u)); tampilDaftar(false); }
@@ -113,16 +130,17 @@ async function tampilRincian() {
 }
 
 function muat(pos) {
-  ingatPosisi(); const l = laguKini(); idMuat = l?.id; pos = pos ?? (l && posisi[l.id] || 0); posMaya = pos; tahan = 0; if (l?.jenis === 'youtube') { if (main && tersembunyi) setMain(false); Mesin.kosong(); Tv.suara(bisu ? 0 : volume * 100); Tv.muat(l.yt, pos, main); } else Tv.tutup(); if (video()); else if (l) Mesin.muat(l.id, pos); else { Mesin.kosong(); setMain(false); }
-  pg.f = l && l.durasi ? pos / l.durasi : 0; label(kini); tampilLagu(); tampilDaftar(); pasangCover(); tampilTv(); bangunkan(3); simpan(); kirim();
+  ingatPosisi(); const l = laguKini(); idMuat = l?.id; pos = pos ?? (l && posisi[l.id] || 0); posMaya = pos; tahan = 0; if (l?.jenis === 'youtube') { if (main && (tersembunyi || lemariTerbuka())) setMain(false); Mesin.kosong(); Tv.suara(bisu ? 0 : volume * 100); Tv.muat(l.yt, pos, main && (tataKecil() || tvTampil() && masuk === kini.id)); } else Tv.tutup(); if (video()); else if (l) Mesin.muat(l.id, pos); else { Mesin.kosong(); setMain(false); }
+  pg.f = l && l.durasi ? pos / l.durasi : 0; label(kini); tampilLagu(); tampilDaftar(); pasangCover(); tampilTv(main); if (main && perluSisip()) masukkan(); bangunkan(3); simpan(); kirim();
 }
 function setMain(v, dariTv) {
-  clearTimeout(tundaMain); if (v) { tundaTv = false; if (video()) { if (lemariTerbuka()) tutupLemari(); if (tersembunyi) aplikasi.kendali('buka'); } tampilTv(); }
+  clearTimeout(tundaMain); if (v) { tundaTv = false; if (video()) { if (lemariTerbuka()) tutupLemari(); if (tersembunyi) aplikasi.kendali('buka'); } tampilTv(true); }
+  const sisip = v && perluSisip();
   if (v && !laguKini()) { if (pustaka.size) { antrean.ganti(saring().map(l => l.id), 0); muat(); } else return tambah(false); }
-  if (video() && !dariTv) Tv.main(v); if (!v) ingatPosisi();
+  if (video() && !dariTv && !sisip) Tv.main(v); if (!v) ingatPosisi();
   if (v && !video() && Mesin.el.ended) Mesin.el.currentTime = posMaya = 0;
   if (v !== main) Mesin.klik(.4); main = v; $('main').innerHTML = v ? IKON.jeda : IKON.main; $('main').setAttribute('aria-label', T(v ? 'Jeda' : 'Putar')); if (navigator.mediaSession) navigator.mediaSession.playbackState = v ? 'playing' : 'paused';
-  bangunkan(3); if (document.hidden) langkah(1); simpan(); kirim();
+  if (sisip && !pg.sisip) masukkan(); bangunkan(3); if (document.hidden) langkah(1); simpan(); kirim();
 }
 function berikutnya(otomatis) { if (antrean.maju(otomatis)) { muat(); if (document.hidden) langkah(.1); } else { setMain(false); antrean.i = 0; muat(); } }
 function sebelumnya() { if (posMaya > 3 && !(laguKini()?.jenis === 'siaran')) loncat(0); else if (antrean.mundur()) muat(); }
@@ -278,7 +296,7 @@ function bingkai(t) {
   requestAnimationFrame(bingkai); const dt = Math.min(.05, Math.max(0, (t - lalu) / 1000)); lalu = t; langkah(dt);
   if (istirahat || (!laju && !main && t > segar && pg.tahap >= 1 && !pg.minta && !lem.sibuk)) return; // tidak perlu menggambar, hemat baterai
   const d = durasi(), f = d ? posMaya / d : 0;
-  if (!tvTampil() || lem.sibuk) { if (pg.minta) { const m = pg.terpasang; pg.potret(pg.minta, pg.minta.potret); pg.minta = null; ukur(); pg.pasang(m); }
+  pg.hanyaLatar = tvBesar() && !pg.sisip; if (!pg.hanyaLatar || t < segar) { if (pg.minta) { const m = pg.terpasang; pg.potret(pg.minta, pg.minta.potret); pg.minta = null; ukur(); pg.pasang(m); }
   pg.gambar(dt, { laju, f, keras: Mesin.kekuatan(), cepat: tahan !== 0, aktif: kini }); }
   $('info').classList.toggle('sembunyi', lem.sibuk);
   if (!menggeser) $('geser').value = f * 1000; $('geser').style.setProperty('--p', f * 100 + '%'); const x = menit(posMaya); if (x !== tk) $('kini').textContent = tk = x;
