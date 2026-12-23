@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; media-src 'self'; img-src 'self' data: blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; media-src 'self'; img-src 'self' data: blob:; frame-src putaran://yt">
 <title>Putaran Lama</title>
 <link rel="stylesheet" href="gaya.css">
 </head>
@@ -16,6 +16,10 @@
     <label for="atur-bahasa" class="pilih"><b>Bahasa</b><select id="atur-bahasa"><option value="auto">Ikuti sistem</option></select></label>
   </div>
   <section id="lihat" tabindex="0" role="img" aria-label="Media 3D. Geser untuk memutar, ketuk untuk memainkan."></section>
+  <section id="tv" aria-label="Video YouTube" hidden>
+    <div class="kabinet"><div class="layar-tv"><div id="layar"></div></div><div class="bawah-tv" aria-hidden="true"><i class="kisi"></i><i class="kenop"></i><i class="kenop"></i></div></div>
+    <a id="tonton" target="_blank" rel="noopener">Tonton di YouTube</a>
+  </section>
   <section id="info"><h2 id="nama"></h2><p id="tahun"></p><div id="warna" role="group" aria-label="Warna"></div></section>
   <p id="tajuk" role="status" hidden></p>
   <nav id="rak" aria-label="Pilih media"></nav>
@@ -25,12 +29,19 @@
     <div id="rincian" hidden>
       <button id="kembali" type="button">Semua album</button>
       <div class="kepala-album"><canvas id="sampul-kecil" width="176" height="176" aria-hidden="true"></canvas><div><input id="nama-album" type="text" maxlength="120" aria-label="Nama album" placeholder="Nama album"><input id="artis-album" type="text" maxlength="120" aria-label="Artis" placeholder="Artis"></div></div>
-      <div class="aksi-album"><button id="putar-album" type="button">Putar</button><button id="isi-album" type="button">Tambah lagu</button><button id="ganti-sampul" type="button">Ganti cover</button><button id="hapus-album" type="button">Hapus album</button></div>
+      <div class="aksi-album"><button id="putar-album" type="button">Putar</button><button id="isi-album" type="button">Tambah lagu</button><button id="perbarui" type="button">Cari episode baru</button><button id="ganti-sampul" type="button">Ganti cover</button><button id="hapus-album" type="button">Hapus album</button></div>
     </div>
     <div id="daftar" role="tabpanel" tabindex="-1"><div id="ruang" role="list"></div></div>
     <div id="kosong" hidden><p id="kosong-judul"></p><p id="kosong-teks"></p></div>
     <div id="kaki"><p id="jumlah"></p><button id="bersih" type="button">Kosongkan</button></div>
-    <div id="tambah"><button id="tambah-file" type="button">Tambah lagu</button><button id="tambah-folder" type="button">Tambah folder</button></div>
+    <div id="tambah"><button id="tambah-file" type="button">Tambah lagu</button><button id="tambah-folder" type="button">Tambah folder</button><button id="tambah-url" type="button" aria-expanded="false" aria-controls="url">Tambah dari URL</button></div>
+    <form id="url" hidden>
+      <label for="alamat">Tautan podcast, video YouTube, atau file audio</label>
+      <input id="alamat" type="text" inputmode="url" autocomplete="off" spellcheck="false" maxlength="4000" placeholder="https://">
+      <p id="url-kabar" role="status"></p>
+      <div><button id="simpan-url" type="submit">Simpan</button><button id="batal-url" type="button">Batal</button></div>
+      <p class="kecil"><span>Dengan memutar video YouTube, kamu setuju dengan ketentuannya.</span> <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener">Ketentuan YouTube</a> <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privasi Google</a> <a href="https://github.com/bismillahkayaduniaakhirat/old-player/blob/main/PRIVACY.md" target="_blank" rel="noopener">Privasi Putaran Lama</a></p>
+    </form>
   </aside>
   <section id="dek" aria-label="Pemutar">
     <div id="lagu"><p id="judul"></p><p id="artis"></p></div>
@@ -56,6 +67,7 @@
 <script src="bahasa.js"></script>
 <script src="media.js"></script>
 <script src="mesin.js"></script>
+<script src="tv.js"></script>
 <script src="antrean.js"></script>
 <script src="daftar.js"></script>
 <script src="panggung.js"></script>

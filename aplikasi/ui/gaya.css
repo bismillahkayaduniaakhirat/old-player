@@ -119,3 +119,28 @@ input[type=range]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;b
 .aksi-album{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .aksi-album button{padding:0 8px}
 #kosong.turun{top:330px}
+
+#tv{grid-area:lihat;z-index:1;container-type:size;display:grid;grid-template-rows:auto auto;place-content:center;justify-items:center;gap:8px;padding:4px 16px 10px}
+.kabinet{--l:min(100cqw - 44px,(100cqh - 128px)*16/9);background:#7b4322;border:3px solid var(--ink);border-radius:20px;padding:14px 16px 10px;box-shadow:inset 0 5px 0 #a0622f}
+.layar-tv{background:#1a1512;border:3px solid var(--ink);border-radius:14px;padding:12px}
+#layar{width:calc(var(--l) - 24px);aspect-ratio:16/9;background:#000}
+#layar iframe{width:100%;height:100%;border:0;display:block}
+.bawah-tv{display:flex;align-items:center;gap:12px;height:36px;padding:10px 6px 0}
+.kisi{flex:1;height:100%;background:repeating-linear-gradient(#2a1408 0 3px,transparent 3px 7px)}
+.kenop{width:26px;height:26px;border-radius:50%;background:linear-gradient(#2a1408,#2a1408) center/3px 13px no-repeat #e8b23a;border:3px solid #2a1408}
+.kenop:last-child{rotate:50deg}
+#tonton,#url a{color:inherit;font-weight:600;text-underline-offset:3px;border-radius:4px}
+.tv #rak,.tv #info,.tv #efek,.tv #laju,.tv #bongkar,.tv #balik{display:none!important}
+.tv #pesan{bottom:auto;top:9px}
+.tv #atur{right:15px}
+#tambah-url{grid-column:1/-1}
+#url{padding:10px 16px 14px;display:grid;gap:8px;border-top:2px solid var(--ink);flex:none}
+#tambah:has(+#url:not([hidden])){display:none}
+#url label{font-weight:600}
+#alamat{width:100%;height:40px;border:2px solid;border-radius:8px;background:none;padding:0 10px;user-select:text;-webkit-user-select:text}
+#alamat::placeholder{color:inherit;opacity:.75}
+#url>div{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#url-kabar:empty{display:none}
+#url-kabar{font-weight:600}
+.kecil{font-size:13px}
+.kecil a{margin-right:8px;white-space:nowrap}

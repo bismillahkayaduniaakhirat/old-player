@@ -1,5 +1,7 @@
 // Pustaka lagu: menelusuri folder, membaca tag, dan menyimpan daftar ke disk.
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), crypto = require('node:crypto');
+const { kenali, infoYoutube, buka } = require('./tautan');
+const HARI = 864e5;
 const JENIS = { '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4', '.aac': 'audio/aac', '.flac': 'audio/flac', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.opus': 'audio/ogg' };
 
 const GAMBAR = ['.jpg', '.jpeg', '.png', '.webp'];
@@ -9,7 +11,8 @@ const folderAlbum = jalur => { const f = path.dirname(jalur); return /^(cd|dis[c
 const sama = (a, k) => { const v = new Set(a.map(l => l[k]).filter(Boolean)); return v.size === 1 ? [...v][0] : ''; };
 
 class Pustaka {
-  constructor(folder) {
+  constructor(folder, ambil = fetch) {
+    this.ambil = ambil;
     this.folderSampul = path.join(folder, 'sampul'); this.album = new Map();
     this.berkas = path.join(folder, 'pustaka.json');
     this.lagu = new Map(); this.atur = {};
@@ -31,8 +34,8 @@ class Pustaka {
   }
   simpanNanti() { if (!this.tunda) this.tunda = setTimeout(() => { try { this.simpan(); } catch (e) { console.error('Gagal menyimpan pustaka', e); } }, 800); }
   // jalur file tidak dikirim ke tampilan
-  daftar() { return [...this.lagu.values()].map(({ jalur, ...l }) => l); }
-  daftarAlbum() { return [...this.album.values()].map(({ folder, ...a }) => a); }
+  daftar() { return [...this.lagu.values()].map(({ jalur, url, ...l }) => l); }
+  daftarAlbum() { return [...this.album.values()].map(({ folder, feed, ...a }) => a); }
   keAlbum(folder, ids, id = kode(folder)) {
     let a = this.album.get(id); if (!a) this.album.set(id, a = { id, folder, nama: '', artis: '', tahun: '', lagu: [], versi: 1 });
     ids.forEach(i => { if (!a.lagu.includes(i)) a.lagu.push(i); }); return id;
@@ -56,10 +59,47 @@ class Pustaka {
     a.lagu.forEach(i => { if (!dipakai.has(i)) this.lagu.delete(i); }); if (a.sampul) fs.rmSync(path.join(this.folderSampul, path.basename(a.sampul)), { force: true }); this.simpan();
   }
   async pasangSampul(id, jalur) {
-    const a = this.album.get(id), x = path.extname(jalur).toLowerCase(); if (!a || !GAMBAR.includes(x)) return; const lama = a.sampul;
-    a.versi++; const nama = `${id}-${a.versi}${x}`; await fsp.mkdir(this.folderSampul, { recursive: true }); await fsp.copyFile(jalur, path.join(this.folderSampul, nama)); a.sampul = nama;
-    if (lama) await fsp.rm(path.join(this.folderSampul, path.basename(lama)), { force: true }); this.simpan();
+    const a = this.album.get(id), x = path.extname(jalur).toLowerCase(); if (!a || !GAMBAR.includes(x)) return;
+    await this.simpanSampul(a, await fsp.readFile(jalur), x); this.simpan();
   }
+  async simpanSampul(a, data, x) {
+    const lama = a.sampul; a.versi++; const nama = `${a.id}-${a.versi}${x}`; await fsp.mkdir(this.folderSampul, { recursive: true }); await fsp.writeFile(path.join(this.folderSampul, nama), data); a.sampul = nama;
+    if (lama) await fsp.rm(path.join(this.folderSampul, path.basename(lama)), { force: true });
+  }
+  async unduhSampul(a, alamat) { // tanpa gambar pun tetap jalan: cover akan dilukis
+    if (!/^https?:/.test(alamat || '')) return; try { const r = await buka(this.ambil, alamat), x = { 'image/jpeg': '.jpg', 'image/jpg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' }[(r.headers.get('content-type') || '').split(';')[0]], d = Buffer.from(await r.arrayBuffer()); if (x && d.length < 25e6) await this.simpanSampul(a, d, x); } catch (e) {}
+  }
+
+  // ---------- tautan: YouTube, podcast, dan audio dari internet ----------
+  async tambahTautan(teks) { return this.catat(await kenali(this.ambil, teks)); }
+  async catat(t) {
+    const baru = [], ids = [], lama = new Set(this.album.keys()), masuk = (id, l) => { ids.push(id); if (!this.lagu.has(id)) baru.push(id); this.lagu.set(id, { ...this.lagu.get(id), id, ...l }); }; let a;
+    if (t.jenis === 'audio') { const id = kode(t.url); masuk(id, { url: t.url, jenis: 'siaran', judul: t.nama, artis: t.artis, album: '', durasi: 0 }); this.keAlbum('', ids, 'tautan'); a = this.album.get('tautan'); a.nama = a.nama || 'Internet'; }
+    else if (t.jenis === 'podcast') {
+      t.episode.forEach(e => masuk(kode(t.feed + e.kunci), { url: e.url, jenis: 'podcast', judul: e.judul, artis: t.nama, album: t.nama, durasi: e.durasi })); const id = kode(t.feed); this.keAlbum('', [], id); a = this.album.get(id);
+      const n = new Set(ids); a.lagu = [...ids, ...a.lagu.filter(i => !n.has(i))]; Object.assign(a, { jenis: 'podcast', feed: t.feed, nama: a.nama || t.nama, artis: a.artis || t.artis }); if (!a.sampul) await this.unduhSampul(a, t.gambar);
+    } else { const id = kode('youtube:' + t.yt); masuk(id, { yt: t.yt, jenis: 'youtube', judul: t.nama, artis: t.artis, album: 'YouTube', durasi: this.lagu.get(id)?.durasi || 0 }); this.keAlbum('', ids, id); a = this.album.get(id); Object.assign(a, { jenis: 'youtube', nama: t.nama, artis: t.artis, segar: Date.now() }); await this.unduhSampul(a, t.gambar); }
+    this.simpan(); return { ditemukan: ids, baru, kena: [a.id], albumBaru: lama.has(a.id) ? [] : [a.id] };
+  }
+  async perbarui(id) { const a = this.album.get(id); return a?.feed ? this.tambahTautan(a.feed) : null; }
+  // aturan YouTube: judul dan gambar yang disimpan harus diperbarui atau dihapus paling lama 30 hari
+  async segarkanYoutube() {
+    let ubah = false; for (const a of this.album.values()) {
+      const umur = Date.now() - (a.segar || 0); if (a.jenis !== 'youtube' || umur < 25 * HARI) continue; const l = this.lagu.get(a.lagu[0]); if (!l) continue;
+      try { await this.catat(await infoYoutube(this.ambil, l.yt)); ubah = true; } catch (e) { if (umur < 30 * HARI) continue; a.nama = l.judul = 'YouTube'; a.artis = l.artis = ''; if (a.sampul) await fsp.rm(path.join(this.folderSampul, path.basename(a.sampul)), { force: true }); delete a.sampul; a.versi++; this.simpan(); ubah = true; }
+    } return ubah;
+  }
+  // Alamat episode sering melewati beberapa server penghitung pendengar. Kalau salah satunya macet, langsung ke server audio yang tertulis di ujung alamatnya.
+  async sambung(url, headers, batal) {
+    const coba = async (u, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms), henti = () => c.abort(); batal?.addEventListener('abort', henti); try { const r = await this.ambil(u, { headers, signal: c.signal }); if (r.status >= 500) throw new Error(r.status); return r; } finally { clearTimeout(t); } };
+    const m = /^https?:\/\/.*\/((?:[a-z\d-]+\.)+[a-z]{2,}\/.+)$/i.exec(url), langsung = m && 'https://' + m[1], jalur = !langsung ? [url] : this.macet?.has(new URL(url).host) ? [langsung, url] : [url, langsung];
+    try { return await coba(jalur[0], langsung ? 7000 : 20000); } catch (e) { if (batal?.aborted || !jalur[1]) throw e; const r = await coba(jalur[1], 20000); if (jalur[1] === langsung) (this.macet ??= new Set()).add(new URL(url).host); return r; }
+  }
+  async alirkan(l, permintaan) {
+    const h = {}, m = permintaan.headers.get('range'); if (m) h.Range = m; let r; try { r = await this.sambung(l.url, h, permintaan.signal); } catch (e) { return new Response('Tidak tersambung', { status: 502 }); }
+    const k = {}; ['content-type', 'content-length', 'content-range', 'accept-ranges'].forEach(n => { const v = r.headers.get(n); if (v) k[n] = v; }); if (!/^audio\//.test(k['content-type'] || '')) k['content-type'] = 'audio/mpeg'; return new Response(r.body, { status: r.status, headers: k });
+  }
+
   // gambar pilihan pengguna, lalu gambar di folder album, lalu gambar di dalam file lagu
   async sampul(id) {
     const a = this.album.get(id); if (!a) return null; const baca = async f => { const s = await fsp.stat(f); return s.size < 25e6 ? await fsp.readFile(f) : null; };
@@ -110,7 +150,7 @@ class Pustaka {
 
   // Melayani file audio dengan dukungan Range supaya posisi lagu bisa digeser.
   async layani(id, permintaan) {
-    const l = this.lagu.get(id); if (!l) return new Response('Tidak ada', { status: 404 });
+    const l = this.lagu.get(id); if (!l) return new Response('Tidak ada', { status: 404 }); if (l.url) return this.alirkan(l, permintaan); if (!l.jalur) return new Response(null, { status: 404 });
     let s; try { s = await fsp.stat(l.jalur); } catch (e) { return new Response('File hilang', { status: 404 }); }
     const kepala = { 'Content-Type': JENIS[path.extname(l.jalur).toLowerCase()] || 'application/octet-stream', 'Accept-Ranges': 'bytes' };
     let a = 0, b = s.size - 1, status = 200;

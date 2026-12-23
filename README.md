@@ -17,7 +17,7 @@ The app is not signed with a paid developer certificate yet, so your computer sh
 - **Mac:** drag the app to Applications and open it. When macOS blocks it, go to System Settings, Privacy & Security, and choose Open Anyway.
 - **Windows:** choose More info, then Run anyway.
 
-What changed in each version: [CHANGELOG.md](CHANGELOG.md)
+What changed in each version: [CHANGELOG.md](CHANGELOG.md) · [Privacy](PRIVACY.md)
 
 ## Run from source
 

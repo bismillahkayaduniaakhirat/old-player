@@ -47,7 +47,7 @@ class Layar {
 
   // ---------- standby ----------
   periksaDiam() {
-    const m = this.atur().standby ?? 5; if (this.standby || !m || !this.kabarTerakhir?.main) return; // hanya saat lagu main, supaya tidak menutupi film
+    const m = this.atur().standby ?? 5; if (this.standby || !m || !this.kabarTerakhir?.main || this.kabarTerakhir.video) return; // hanya saat lagu main, supaya tidak menutupi film
     if (powerMonitor.getSystemIdleTime() >= m * 60 && powerMonitor.getSystemIdleState(60) !== 'locked') this.bukaStandby();
   }
   bukaStandby() {

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, protocol, net, Menu, session } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, shell, protocol, net, Menu, session } = require('electron');
 const path = require('node:path'), { pathToFileURL } = require('node:url');
 const { Pustaka, JENIS, GAMBAR } = require('./pustaka'), { Layar } = require('./layar'), { Bahasa, T } = require('./ui/bahasa');
 
@@ -22,7 +22,9 @@ function buka() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, autoplayPolicy: 'no-user-gesture-required' }
   });
   jendela.once('ready-to-show', () => jendela.show());
-  jendela.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  // tautan di pemutar YouTube dan halaman ketentuan dibuka di browser biasa
+  jendela.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\//.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  ['hide', 'minimize'].forEach(k => jendela.on(k, () => perintah('sembunyi', true))); ['show', 'restore'].forEach(k => jendela.on(k, () => perintah('sembunyi', false)));
   jendela.webContents.on('will-navigate', e => e.preventDefault());
   jendela.on('close', e => {
     pustaka.atur.jendela = (({ width, height }) => ({ width, height }))(jendela.getNormalBounds()); keluar ? pustaka.simpan() : pustaka.simpanNanti();
@@ -36,7 +38,7 @@ function menu() {
   const p = (label, nama, accelerator) => ({ label: T(label), accelerator, click: () => { if (jendela) jendela.show(); perintah(nama); } });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(MAC ? [{ label: 'Putaran Lama', submenu: [{ role: 'about', label: T('Tentang Putaran Lama') }, { type: 'separator' }, { role: 'hide', label: T('Sembunyikan') }, { role: 'hideOthers', label: T('Sembunyikan yang lain') }, { type: 'separator' }, { role: 'quit', label: T('Keluar') }] }] : []),
-    { label: T('Berkas'), submenu: [p('Tambah lagu…', 'tambah-file', 'CmdOrCtrl+O'), p('Tambah folder…', 'tambah-folder', 'CmdOrCtrl+Shift+O'), { type: 'separator' }, { role: 'close', label: T('Tutup jendela') }] },
+    { label: T('Berkas'), submenu: [p('Tambah lagu…', 'tambah-file', 'CmdOrCtrl+O'), p('Tambah folder…', 'tambah-folder', 'CmdOrCtrl+Shift+O'), p('Tambah dari URL…', 'tambah-url', 'CmdOrCtrl+U'), { type: 'separator' }, { role: 'close', label: T('Tutup jendela') }] },
     { label: T('Edit'), submenu: [{ role: 'undo', label: T('Urungkan') }, { role: 'redo', label: T('Ulangi') }, { type: 'separator' }, { role: 'cut', label: T('Potong') }, { role: 'copy', label: T('Salin') }, { role: 'paste', label: T('Tempel') }, { role: 'selectAll', label: T('Pilih semua') }] },
     { label: T('Putar'), submenu: [p('Putar atau jeda', 'main'), p('Lagu berikutnya', 'berikut', 'CmdOrCtrl+Right'), p('Lagu sebelumnya', 'sebelum', 'CmdOrCtrl+Left'), { type: 'separator' }, p('Cari lagu', 'cari', 'CmdOrCtrl+F'), p('Tampilkan atau tutup daftar', 'panel', 'CmdOrCtrl+L'), p('Buka atau tutup lemari', 'lemari', 'CmdOrCtrl+K'), { type: 'separator' }, { label: 'Standby', accelerator: 'CmdOrCtrl+Shift+S', click: () => layar.bukaStandby() }] },
     { label: T('Jendela'), role: 'windowMenu' },
@@ -51,10 +53,14 @@ else {
   app.on('window-all-closed', () => { if (!MAC) app.quit(); });
   if (process.platform === 'win32') app.setAppUserModelId('id.putaranlama.app');
   app.whenReady().then(() => {
-    session.defaultSession.setPermissionRequestHandler((w, izin, jawab) => jawab(false)); // tidak butuh kamera, mikrofon, atau lokasi
-    pustaka = new Pustaka(app.getPath('userData'));
+    session.defaultSession.setPermissionRequestHandler((w, izin, jawab) => jawab(izin === 'fullscreen')); // hanya layar penuh untuk video; tidak butuh kamera, mikrofon, atau lokasi
+    pustaka = new Pustaka(app.getPath('userData'), (u, o) => net.fetch(u, o));
+    // pemutar YouTube wajib mengenalkan aplikasinya lewat Referer; halaman aplikasi desktop tidak mengirimnya sendiri
+    session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['https://www.youtube.com/embed/*', 'https://www.youtube-nocookie.com/embed/*'] }, (d, jawab) => jawab({ requestHeaders: { ...d.requestHeaders, Referer: 'https://id.putaranlama.app/' } }));
     protocol.handle('putaran', r => {
       const u = new URL(r.url), bagian = decodeURIComponent(u.pathname).split('/').filter(Boolean);
+      // pemutar YouTube tinggal di asal terpisah, jadi skrip dari luar tidak bisa menyentuh aplikasi
+      if (u.host === 'yt') return /^yt\.(html|js|css)$/.test(bagian[0] || '') ? net.fetch(pathToFileURL(path.join(UI, bagian[0])).href) : new Response(null, { status: 404 });
       if (u.host !== 'app') return new Response(null, { status: 404 });
       if (bagian[0] === 'lagu') return pustaka.layani(bagian[1], r);
       const f = path.join(__dirname, ...bagian);
@@ -70,6 +76,10 @@ else {
       return o.canceled ? null : hasil(await pustaka.tambah(o.filePaths, kemajuan, ke));
     });
     ipcMain.handle('tambah', async (e, jalur, ke) => hasil(await pustaka.tambah(jalur.filter(j => typeof j === 'string' && j), kemajuan, ke)));
+    ipcMain.handle('tautan', async (e, teks) => { try { return hasil(await pustaka.tambahTautan(String(teks).slice(0, 4000))); } catch (x) { if (!x.kode) console.error(x); return { galat: x.kode || 'lain' }; } });
+    ipcMain.handle('perbarui', async (e, id) => { try { const r = await pustaka.perbarui(id); return r && hasil(r); } catch (x) { return { galat: x.kode || 'lain' }; } });
+    const segarkan = () => pustaka.segarkanYoutube().then(u => u && perintah('segar', hasil({}))).catch(e => console.error(e));
+    segarkan(); setInterval(segarkan, 6 * 3600e3);
     ipcMain.handle('hapus', (e, ids) => { pustaka.hapus(ids); });
     ipcMain.handle('sampul', (e, id) => pustaka.sampul(id));
     ipcMain.handle('album-ubah', (e, id, u) => { pustaka.ubahAlbum(id, u || {}); return hasil({}); });

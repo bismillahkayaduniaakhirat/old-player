@@ -3,6 +3,15 @@
 All notable changes to Putaran Lama. Versions follow [Semantic Versioning](https://semver.org): new features raise the middle number, fixes raise the last one.
 Semua perubahan penting dicatat di sini. Fitur baru menaikkan angka tengah, perbaikan menaikkan angka terakhir.
 
+## [Unreleased]
+
+### Added / Baru
+
+- **Add from URL** (Cmd or Ctrl + U): paste a podcast link (RSS, Apple Podcasts, or a podcast page), a YouTube video, or a direct audio link. The title and cover are saved, and it goes into the cabinet. / **Tambah dari URL:** tempel tautan podcast, video YouTube, atau audio; judul dan covernya tersimpan di lemari.
+- **Podcasts** play on the old media like your own songs, continue where you stopped, and can check for new episodes. / **Podcast** diputar di media lama dan dilanjutkan dari menit terakhir.
+- **YouTube** plays in an old TV with the official player. The video pauses when it is out of sight: cabinet open, window hidden, or standby. / **YouTube** diputar di TV tabung dengan pemutar resmi, dan berhenti kalau videonya tidak terlihat.
+- [Privacy page](PRIVACY.md). / Halaman privasi.
+
 ## [1.1.0] - 2026-12-24
 
 ### Added / Baru

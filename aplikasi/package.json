@@ -31,6 +31,7 @@
       "layar.js",
       "preload.js",
       "pustaka.js",
+      "tautan.js",
       "ui/**/*",
       "package.json"
     ],
