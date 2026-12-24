@@ -1,7 +1,7 @@
 {
   "name": "putaran-lama",
   "productName": "Putaran Lama",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Pemutar musik dengan kaset, piringan hitam, CD, dan media lawas lain",
   "private": true,
   "main": "main.js",
