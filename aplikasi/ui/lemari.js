@@ -58,7 +58,7 @@ class Lemari {
   }
   get buka() { return this.asal === 'rak' && this.P < 1; }
   get sibuk() { return this.arah !== 0; }
-  get jeda() { return this.pg.tenang ? 0 : this.m.obj.cakram ? 2350 : 1900; } // lagu mulai saat medianya sudah di tempat
+  get jeda() { return this.pg.langsung ? 0 : this.m.obj.cakram ? 2350 : 1900; } // lagu mulai saat medianya sudah di tempat
   ukuran(m) { return this.a && CARA[m.id]?.ukuran || null; }
   media(m) {
     if (this.m === m) return; this.m = m; const id = m.id, w = this.wadah[id] = this.wadah[id] || (id === 'cd' ? buatKotak(id) : CARA[id].buka ? buatWadahBuka(id) : buatSarung(id));
@@ -93,7 +93,7 @@ class Lemari {
     for (let i = a; i < z; i++) {
       let k = this.isi.get(i); if (!k) { k = buatKotak(this.m.id); k.traverse(o => { o.userData.wadah = true; }); k.p = 0; k.pasang(this.daftar[i], this.muka); this.isi.set(i, k); this.badan.add(k); }
       const s = i === this.sorot; if (s && !k.berdepan && !k.minta) { k.minta = true; k.pasang(this.daftar[i], true); }
-      k.p += ((s ? 1 : 0) - k.p) * (this.pg.tenang ? 1 : 1 - Math.exp(-dt * 11)); const [x, y, zz, rx, ry] = this.letak(i, k.p); k.position.set(x, y, zz); k.rotation.set(rx, ry, 0); k.visible = !(this.P > 0 && this.a && this.daftar[i].id === this.a.id);
+      k.p += ((s ? 1 : 0) - k.p) * (this.pg.langsung ? 1 : 1 - Math.exp(-dt * 11)); const [x, y, zz, rx, ry] = this.letak(i, k.p); k.position.set(x, y, zz); k.rotation.set(rx, ry, 0); k.visible = !(this.P > 0 && this.a && this.daftar[i].id === this.a.id);
     }
   }
   geserGulir(v) { this.tGulir = Math.max(0, Math.min(this.maksGulir || 0, this.tGulir + v)); }
@@ -109,7 +109,7 @@ class Lemari {
   jalan(arah, asal) {
     if (asal) this.asal = asal; this.usai?.(); const p = this.pg; p.rot.bebas = false; p.rot.tx = p.terpasang.putar[0]; p.rot.ty = p.terpasang.putar[1]; p.rot.y = ((p.rot.y + Math.PI) % TAU + TAU) % TAU - Math.PI; p.tZoom = 1;
     if (this.asal === 'rak' && this.a) this.tampakkan(this.daftar.findIndex(x => x.id === this.a.id));
-    this.lepasan.clear(); if (p.tenang) { this.P = arah > 0 ? AKHIR : 0; this.arah = 0; return Promise.resolve(); } this.arah = arah; return new Promise(r => { this.usai = r; });
+    this.lepasan.clear(); if (p.langsung) { this.P = arah > 0 ? AKHIR : 0; this.arah = 0; return Promise.resolve(); } this.arah = arah; return new Promise(r => { this.usai = r; });
   }
   ambil() { this.sorot = -1; return this.jalan(1); }
   simpan(asal) { return this.jalan(-1, asal); }
@@ -120,7 +120,7 @@ class Lemari {
     this.akar.visible = v > .001 && !!this.kotak; let s = 1;
     if (rak && this.kotak) {
       const K = this.kotak; s = Math.min(K.w * px / (this.L + 3.8), K.h * px / this.tinggi); this.akar.scale.setScalar(s); this.akar.position.set(K.dx * px, -K.dy * px - (1 - v) * p.H * px * 1.1, 0);
-      this.gulir += (this.tGulir - this.gulir) * (p.tenang ? 1 : 1 - Math.exp(-dt * 12)); this.badan.position.y = this.gulir; if (this.akar.visible) this.rakSelaras(dt);
+      this.gulir += (this.tGulir - this.gulir) * (p.langsung ? 1 : 1 - Math.exp(-dt * 12)); this.badan.position.y = this.gulir; if (this.akar.visible) this.rakSelaras(dt);
     }
     const C = CARA[id], ada = !!this.a, cakram = m === this.m && ada && m.obj.cakram, luar = P >= AKHIR;
     // pemutar naik dari bawah sesudah piringannya keluar dari sarung; media lain memang tersimpan di dalam wadah

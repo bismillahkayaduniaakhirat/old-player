@@ -32,7 +32,7 @@ setInterval(() => { if (main) simpanSekarang(); }, 10000); addEventListener('bef
 let tundaPesan; const pesan = (t, lama = 3500) => { $('pesan').textContent = t; clearTimeout(tundaPesan); if (lama) tundaPesan = setTimeout(() => { $('pesan').textContent = ''; }, lama); };
 
 // ---------- 3D ----------
-const pg = new Panggung($('kanvas'), tenang), rot = pg.rot, label = m => labelLagu(m, laguKini());
+const pg = new Panggung($('kanvas'), tenang, false), rot = pg.rot, label = m => labelLagu(m, laguKini());
 const rak = $('rak'), lem = new Lemari(pg);
 MEDIA.forEach(m => { const b = document.createElement('button'), c = document.createElement('canvas'); b.type = 'button'; b.id = 'rak-' + m.id; c.width = 198; c.height = 150; c.setAttribute('aria-hidden', 'true'); b.append(c, T(m.nama)); b.onclick = () => pilih(m); rak.append(b); m.potret = c; });
 function ukur() {
@@ -79,10 +79,10 @@ function tampilLagu() {
 const TANPA_TV = new Set(['gramofon', 'reel', 'piringan', 'kaset']);
 let masuk = null, tataLama = ''; // masuk: media yang sudah berada di dalam TV
 const tvTampil = () => $('app').classList.contains('tv'), tataKecil = () => video() && TANPA_TV.has(kini.id), tvBesar = () => tvTampil() && !tataKecil(), perluSisip = () => tvBesar() && masuk !== kini.id;
-const jedaMain = () => lem.jeda + (video() && !tataKecil() && !tenang ? 550 : 0);
+const jedaMain = () => lem.jeda + (video() && !tataKecil() && !pg.langsung ? 550 : 0);
 const nyalakan = () => $('app').classList.toggle('nyala', tataKecil() || masuk === kini.id);
 function masukkan() {
-  if (tenang) { masuk = kini.id; nyalakan(); if (main) Tv.main(true); return; }
+  if (pg.langsung) { masuk = kini.id; nyalakan(); if (main) Tv.main(true); return; }
   if (pg.berikut) { pg.pasang(pg.berikut); pg.hadap(pg.berikut); pg.berikut = null; } pg.tahap = 1; pg.bongkar = 0; nyalakan(); $('app').classList.add('menyisip'); bangunkan(4);
   pg.sisip = { t: 0, kanvas: $('lapis'), slot: () => { const r = $('celah').getBoundingClientRect(), a = $('app').getBoundingClientRect(); return { x: r.left + r.width / 2 - a.left - pg.kotak.x, y: r.top + r.height / 2 - a.top - pg.kotak.y, w: r.width }; },
     usai: () => { $('app').classList.remove('menyisip'); masuk = kini.id; nyalakan(); Mesin.klik(.5); if (main && video()) Tv.main(true); } };

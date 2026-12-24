@@ -6,6 +6,8 @@ if (!app.isPackaged && process.env.PUTARAN_DATA) { // untuk pengujian: data terp
   app.setPath('userData', process.env.PUTARAN_DATA);
   app.on('web-contents-created', (e, w) => w.on('dom-ready', () => w.insertCSS('body::after{content:"Jendela uji otomatis, bukan aplikasimu";position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:99;background:#000;color:#fff;font:600 13px sans-serif;padding:4px 10px;border-radius:6px;pointer-events:none}')));
 }
+// kebijakan autoplay global: webPreferences.autoplayPolicy sering tidak menular ke iframe YouTube bersarang, jadi di sebagian sistem (mis. Windows dengan skor keterlibatan rendah) pemutarnya tidak mau autoplay. Switch ini berlaku untuk seluruh proses termasuk iframe.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 protocol.registerSchemesAsPrivileged([{ scheme: 'putaran', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 let jendela, pustaka, layar, keluar = false;

@@ -1,7 +1,7 @@
 // Panggung 3D bersama: dipakai jendela utama dan standby.
 class Panggung {
-  constructor(kanvas, tenang) {
-    this.tenang = tenang; this.rot = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, seret: false, bebas: false };
+  constructor(kanvas, tenang, langsung = tenang) {
+    this.tenang = tenang; this.langsung = langsung; this.rot = { x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, seret: false, bebas: false };
     Object.assign(this, { zoom: 1, tZoom: 1, bongkar: 0, tBongkar: 0, tahap: 1, waktu: 0, keras: 0, f: 0, W: 0, H: 0, kotak: null, arah: 1, berikut: null, minta: null, terpasang: null });
     const r = this.render = new THREE.WebGLRenderer({ canvas: kanvas, antialias: true, alpha: true });
     r.outputEncoding = THREE.sRGBEncoding; r.toneMapping = THREE.LinearToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.autoClear = false;
@@ -19,7 +19,7 @@ class Panggung {
       fragmentShader: `uniform vec2 pusat;uniform float R,keras,waktu,dpr;uniform vec3 bg,g[4];
       float acak(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       void main(){vec2 p=gl_FragCoord.xy/dpr-pusat;float d=p.x>0.?abs(p.y):length(p);float w=R*.115;vec3 c=bg;
-        for(int i=0;i<4;i++){float f=float(i);float r=R*.62+f*w+keras*w*.55*sin(waktu*5.+f*1.3);float a=smoothstep(-.7,.7,d-r)*smoothstep(-.7,.7,r+w*1.02-d);if(i==0)c=mix(c,g[0],a);else if(i==1)c=mix(c,g[1],a);else if(i==2)c=mix(c,g[2],a);else c=mix(c,g[3],a);}
+        for(int i=0;i<4;i++){float f=float(i);float r=R*.62+f*w+w*(.14+keras*.45)*sin(waktu*(2.4+keras*2.8)+f*1.3);float a=smoothstep(-.7,.7,d-r)*smoothstep(-.7,.7,r+w*1.02-d);if(i==0)c=mix(c,g[0],a);else if(i==1)c=mix(c,g[1],a);else if(i==2)c=mix(c,g[2],a);else c=mix(c,g[3],a);}
         vec2 q=(p-vec2(R*.1,-R*.16))/vec2(R*.95,R*.72);c*=1.-.3*exp(-dot(q,q)*2.6);c+=(acak(gl_FragCoord.xy)-.5)*.035;gl_FragColor=vec4(c,1.);}` })));
     this.tujuan = { bg: new THREE.Color(), g: this.U.g.value.map(() => new THREE.Color()) };
   }
@@ -42,7 +42,7 @@ class Panggung {
   kulit(m, c) { m.kulit = c; m.obj.kulit.forEach(k => k.color.set(c)); }
   pasang(m) { this.tumpu.clear(); this.tumpu.add(m.obj.isi); this.terpasang = m; }
   hadap(m, p = 0) { const r = this.rot; r.tx = m.putar[0]; r.ty = m.putar[1]; r.bebas = false; r.vx = r.vy = 0; this.tZoom = 1; r.x = r.tx; r.y = r.ty + p; }
-  ganti(m, arah) { this.arah = arah; this.berikut = m; this.tahap = this.tenang ? .5 : 0; }
+  ganti(m, arah) { this.arah = arah; this.berikut = m; this.tahap = this.langsung ? .5 : 0; }
   // ---------- media masuk ke celah TV ----------
   // sisip: {t, kanvas, slot(), usai()}. Medianya digambar di kanvas tersendiri di depan TV, dan bagian yang sudah lewat celah dipotong.
   gambarSisip(dt, m) {
@@ -60,10 +60,10 @@ class Panggung {
   batalSisip() { const s = this.sisip; if (!s) return; this.sisip = null; const m = this.terpasang; s.kanvas.getContext('2d').clearRect(0, 0, s.kanvas.width, s.kanvas.height); if (m.obj.wadah) m.obj.wadah.scale.setScalar(1); m.obj.isi.position.x = 0; this.tumpu.position.set(0, 0, 0); }
   // s: {laju, f, keras, cepat, aktif}
   gambar(dt, s) {
-    const { rot, U, kamera: k, render: r, tenang } = this; this.waktu += dt; const waktu = this.waktu, luruh = v => 1 - Math.exp(-dt * v);
+    const { rot, U, kamera: k, render: r, tenang, langsung } = this; this.waktu += dt; const waktu = this.waktu, luruh = v => 1 - Math.exp(-dt * v);
     this.f += (s.f - this.f) * luruh(5); this.keras += (s.keras - this.keras) * Math.min(1, dt * 14);
     if (this.tahap < 1) this.tahap = Math.min(1, this.tahap + dt * 2.4);
-    if (this.berikut && this.tahap >= .5) { this.pasang(this.berikut); this.hadap(this.berikut, tenang ? 0 : -this.arah * 2.6); this.berikut = null; this.bongkar = 0; }
+    if (this.berikut && this.tahap >= .5) { this.pasang(this.berikut); this.hadap(this.berikut, langsung ? 0 : -this.arah * 2.6); this.berikut = null; this.bongkar = 0; }
     const m = this.terpasang, a = this.tahap < .5 ? 1 - this.tahap * 2 : (this.tahap - .5) * 2, besar = a * a * (3 - 2 * a);
     if (rot.seret) { rot.vx *= .8; rot.vy *= .8; } else if (rot.bebas) { rot.y += rot.vy * dt; rot.x = Math.max(-1.4, Math.min(1.4, rot.x + rot.vx * dt)); const q = Math.exp(-dt * 2.4); rot.vx *= q; rot.vy *= q; } else { rot.x += (rot.tx - rot.x) * luruh(5); rot.y += (rot.ty - rot.y) * luruh(5); }
     this.zoom += (this.tZoom - this.zoom) * luruh(9); this.bongkar += (this.tBongkar - this.bongkar) * luruh(6); const ayun = tenang ? 0 : 1;
