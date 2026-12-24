@@ -11,7 +11,7 @@ const Bahasa = {
     const isi = (kunci, teks, tulis) => { const s = teks.trim(); let a = this.asal.get(kunci.o) || {}; if (!(kunci.n in a)) { if (!s || !this.dikenal(s)) return; a[kunci.n] = teks; this.asal.set(kunci.o, a); } const b = a[kunci.n], t = b.trim(); tulis(b.replace(t, () => T(t))); };
     while ((o = w.nextNode())) {
       if (o.nodeType === 3) { if (!/SCRIPT|STYLE/.test(o.parentNode.tagName)) isi({ o, n: 'teks' }, o.data, v => { o.data = v; }); }
-      else ['aria-label', 'title', 'placeholder'].forEach(n => { if (o.hasAttribute(n)) isi({ o, n }, o.getAttribute(n), v => o.setAttribute(n, v)); });
+      else ['aria-label', 'title', 'placeholder', 'alt'].forEach(n => { if (o.hasAttribute(n)) isi({ o, n }, o.getAttribute(n), v => o.setAttribute(n, v)); });
     }
   },
   dikenal(s) { return s in this.kamus.en; },

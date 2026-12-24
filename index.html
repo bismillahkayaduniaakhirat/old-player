@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Putaran Lama</title>
-<meta name="claude:search" content="Landing page for Putaran Lama, a desktop music player for Mac and Windows that plays your own files on eight 3D retro media: gramophone, reel-to-reel, vinyl, cassette, VHS, floppy, CD and MiniDisc. Visitors try one song of their own, and see live demos of the full-screen standby clock and the notch capsule. Bold retro colours and curved stripes. Halaman pemutar musik retro, Indonesia dan Inggris.">
+<meta name="claude:search" content="Landing page for Putaran Lama, a desktop music player for Mac and Windows that plays your own files on eight 3D retro media: gramophone, reel-to-reel, vinyl, cassette, VHS, floppy, CD and MiniDisc. Visitors try one song of their own, see live demos of the full-screen standby clock and the notch capsule, and pictures of the wooden album cabinet and the old TV that plays YouTube links. Bold retro colours and curved stripes. Halaman pemutar musik retro, Indonesia dan Inggris.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Familjen+Grotesk:wght@400..700&display=swap">
 <style>
 :root{color-scheme:light;--bg:#ff6533;--ink:#230b04;--a:#ffc42e;--sisi:max(4vw,16px)}
@@ -67,6 +67,7 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radiu
 .dua{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr)}
 .dua.balik{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}
 .teks{display:grid;gap:16px;justify-items:start;max-width:46ch}
+.foto{display:block;width:100%;height:auto;border-radius:18px}
 /* laptop */
 .laptop{position:relative;background:#111;border-radius:18px 18px 0 0;padding:12px 12px 14px}
 .laptop::after{content:"";display:block;position:absolute;left:-4%;right:-4%;top:100%;height:14px;background:linear-gradient(#d5d7da,#8f9296);border-radius:0 0 14px 14px}
@@ -154,6 +155,21 @@ footer{padding:20px var(--sisi) 32px;background:var(--ink);color:var(--bg);displ
   <nav id="rak" aria-label="Pilih media"></nav>
 </section>
 
+<section class="pita dua gelap">
+  <div class="teks"><h2>Koleksimu berjajar di lemari kayu</h2>
+    <p>Satu folder musik jadi satu album, lengkap dengan covernya. Belum punya cover? Aplikasi melukiskannya, dan kamu bisa menggantinya sendiri.</p>
+    <p>Klik satu album, medianya keluar dari wadahnya, lalu berputar.</p></div>
+  <img class="foto" src="gambar/lemari.webp" width="1400" height="861" loading="lazy" alt="Lemari kayu berisi dua belas album bergaya retro">
+</section>
+
+<section class="pita dua balik">
+  <img class="foto" src="gambar/tv.webp" width="1400" height="987" loading="lazy" alt="Kaset VHS masuk ke celah TV tua">
+  <div class="teks"><h2>Tempel tautan, kasetnya masuk ke TV</h2>
+    <p>Video YouTube diputar di TV tua dengan pemutar resminya. VHS, CD, disket, dan MiniDisc masuk ke celah TV. Gramofon, pita reel, piringan hitam, dan kaset pita tetap berputar di samping TV kecil.</p>
+    <p>Podcast berputar di kaset seperti lagumu sendiri, dan dilanjutkan dari menit terakhir kamu berhenti.</p>
+    <p>Podcast dan YouTube butuh internet. Lagumu sendiri tidak.</p></div>
+</section>
+
 <section class="pita dua gelap" id="jual-standby">
   <div class="teks"><h2>Laptop didiamkan, layarnya jadi pajangan</h2>
     <p>Mode standby memenuhi layar dengan jam, lagu yang sedang main, dan media yang terus berputar mengikuti lagunya.</p>
@@ -190,7 +206,7 @@ footer{padding:20px var(--sisi) 32px;background:var(--ink);color:var(--bg);displ
   <div id="toko"></div>
 </section>
 </main>
-<footer><span>Putaran Lama</span><span>Lagu yang kamu coba di halaman ini tidak dikirim ke mana pun.</span></footer>
+<footer><span>Putaran Lama</span><span>Album di gambar lemari hanya contoh. Big Buck Bunny oleh Blender Foundation, CC BY 3.0.</span><span>Lagu yang kamu coba di halaman ini tidak dikirim ke mana pun.</span></footer>
 <script src="three.min.js"></script>
 <script src="suara.js"></script>
 <script src="bahasa.js"></script>
